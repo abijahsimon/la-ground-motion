@@ -1,0 +1,93 @@
+# Data format for the ground-motion viewer
+
+How a dataset is laid out so the page (`index.html`) can show it. Any MintPy time series that is geocoded (UTM or latitude/longitude) can be exported to this format with `tools/export_web.py`.
+
+## Folder layout
+
+```
+(repository root)
+  index.html
+  data/
+    <dataset>/          one folder per dataset; shown with index.html?data=<dataset>
+      meta.json         description of the dataset (below)
+      d00.png … dNN.png one image per date, in date order
+      shade.png         optional grey hillshade, same grid
+    site/la.json        places, venues, stories, example notes (lat/lon); shared by all datasets
+    layers/faults.json  fault lines (lon/lat); shared
+    layers/roads.json   freeways (lon/lat); shared
+```
+
+`data/la/` is the default dataset (OPERA, provisional). A test copy on a latitude/longitude grid can be made with `tools/make_test_dataset.py data/la data/test-geo`; it is only for checking the page and is not included here.
+
+## Date images (`dNN.png`)
+
+- RGBA PNG, `width` × `height` pixels, row 0 at the top (north-up).
+- Each pixel holds displacement in **millimeters** as a 16-bit value: `u = R*256 + G`, `value = u − 32768`. `u = 0` means no data.
+- Values are **line-of-sight** displacement, positive toward the satellite, relative to the **first date** and the **reference pixel**. The exporter does this with `ts − ts[0]` on MintPy's referenced series.
+- File names: `d` + the date index, zero-padded to at least two digits (`d00`, `d01`, …, `d125`).
+
+## `meta.json`
+
+The page checks these fields and refuses to draw, with a message naming the problem, if a required one is missing or unsupported.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `dates` | yes | `["YYYYMMDD", …]`, one per image, in order |
+| `width`, `height` | yes | grid size in pixels |
+| `nodata` | yes | value used for no data after decoding (−32768) |
+| `epsg` | yes | 4326 (lat/lon), 326zz (UTM north) or 327zz (UTM south) |
+| `x0`, `y0`, `dx`, `dy` | yes | top-left corner of the grid and pixel steps, in the grid's units (`dy` negative) |
+| `ref` | yes | `{"r", "c", "date", "name"}`: reference pixel (row, column), reference date, and a plain name such as "GPS station CIT1 (Caltech, Pasadena)" |
+| `units` | | must be `"mm"` |
+| `name`, `credit` | | shown on the page and in downloads |
+| `sensor`, `orbit`, `heading_deg`, `look_az_deg`, `incidence_deg` | | satellite geometry; used for the "Reading the map" wording |
+| `pixel_m` | | pixel size in meters (computed if missing) |
+| `sign` | | sign convention in words |
+| `corrections` | | corrections applied, in words, for example "ERA5 troposphere, phase ramp, DEM error" |
+| `caveats` | | list of plain sentences on the data's limitations, shown on the page |
+| `display` | | `{"range_mm", "noise_mm", "smooth_window_days"}`: color limit, the "no clear change" level, and the smoothing window (full width, in days, centered on each date). If missing, the page picks the color limit from the data and uses 20 mm and 150 days. The window is in days, so it means the same for monthly or 6-day data. |
+| `checks` | | test pixels `{"r", "c", "v": [values for every date]}`; the page confirms it decodes them exactly |
+| `source` | | `{"file", "processor", "looks", "mask", "dates_in_file", …}`, shown under "About this data" |
+
+## Size limits
+
+The page holds the whole record in memory to draw point time series: about **width × height × dates × 2 bytes**. Smoothed maps are made only when needed, with only the last 12 kept.
+
+| Record | Memory measured in Chrome | Full load (local) |
+|---|---|---|
+| LA draft, 621 × 469, 126 dates | 83 MB | 0.9 s |
+| Stress test, 621 × 469, 504 dates  | 294 MB | 1.2 s cached, 10 s first time |
+
+Keep a dataset under about **250 MB** by that formula so it works on phones. The export tool prints the estimate. For a longer or finer record, use `--looks` (coarser pixels) or `--every-months` (fewer dates for the map). Beyond that, the format needs chunking: maps loaded by date range and point series served separately. That's a known next step (requirements 6.5–6.6).
+
+The download size is about 180 KB per date at 621 × 469: 23 MB for the LA draft. The page first loads only the dates in the latest smoothing window, then the rest when someone plays, moves the slider or picks a spot.
+
+The stress test repeated the LA frames to 504 dates; it is not included here.
+
+## Shared content in latitude/longitude
+
+Places, venues, stories and example notes (`data/site/la.json`) are stored as `[lat, lon]`. Faults and freeways (`data/layers/`) are stored as `[lon, lat]`, as in GeoJSON. The page places all of these on whatever grid the dataset uses. Anything outside the dataset's area is left off, and venues outside it are listed as "Outside this dataset".
+
+Faults and freeways are rebuilt with `tools/faults_to_web.py` and `tools/roads_to_web.py` from USGS and Census GeoJSON.
+
+`more_venues` in `data/site/la.json` holds the other LA-area 2028 competition venues (from the official venue list, positions from OpenStreetMap). They are found by search but not shown as buttons.
+
+## Adding a new dataset
+
+1. Export:
+   ```bash
+   micromamba run -n mintpy python tools/export_web.py MINTPY_DIR data/<name> --ts timeseries_ERA5_ramp_demErr.h5 --looks 2 --name "…" --credit "…" --ref-name "…" --sensor Sentinel-1 --corrections "…"
+   ```
+2. Open `index.html?data=<name>` and check "About this data". The data check must say "Passed".
+3. Once a scientist has set them, add the display choices (`--noise-mm`, `--range-mm`, `--smooth-window-days`) and caveats.
+4. To make it the default, change `'la'` in the page's dataset line.
+
+## Testing the export tool
+
+`tools/test_export_roundtrip.py` turns existing web datasets back into MintPy-format files (with MintPy's own writer), runs `export_web.py` on them, and checks that every value of every date, the no-data pattern, the grid, the dates and the reference come back unchanged. It also checks that `--looks 2` halves the grid. It needs no download:
+
+```bash
+micromamba run -n mintpy python -I tools/test_export_roundtrip.py SCRATCH_DIR data/la data/test-geo
+```
+
+On 11 Dec 2026 it passed for both the UTM and the latitude/longitude grid. It proves the tool's reading, encoding and metadata. It does not prove it handles every attribute variant in real MintPy output; run it on new MintPy files too.

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The ground under the Games</title>
+<meta name="description" content="A draft public web map, made at UCLA Earth, Planetary, and Space Sciences for LA-Geo2028, showing how the ground of the Los Angeles basin has sunk and risen since 2016, measured by the Sentinel-1 radar satellite (NASA OPERA data). Visitors press play to watch the ground move, follow three short geology stories (groundwater, oil, faults), tap 2028 Games venues including UCLA, or look up a neighborhood. It resembles a science-museum interactive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday science: calm, clear, a little wonder
+   IDEA a survey agency's field map that plays like a film
+   PICTURE the live ground map over shaded relief, with a date stamp, a scrubber and a word legend
+   COLOUR white ground, deep survey-teal band, brown for sank, teal-green for rose, slate sea
+   TYPE Archivo 800 display + Public Sans text
+   LAYOUT laptop: band with title and search; map left, spot card, stories and venues right; phone: title, map, timeline, card, stories, venues */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101413);--ink:light-dark(#16201e,#e6ecea);--soft:light-dark(#56635f,#a3b3ae);--band:light-dark(#0f3b3a,#0a2625);--bandink:#f1f7f5;--line:light-dark(#d6dedb,#2b3533);--panel:light-dark(#f2f6f4,#161d1c);--sea:light-dark(#c7d5db,#1b2830);--mid:light-dark(#f1eee6,#2c302e);--sink:light-dark(#8c510a,#e3a54c);--rise:light-dark(#01665e,#41c4b2);--focus:light-dark(#0f3b3a,#86e3d6);--warn:light-dark(#8a4b00,#f0b25a);--fault:light-dark(#b0204a,#ff7a9c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Public Sans",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;text-wrap:balance}
+h3{font-size:19px;font-weight:800}
+p{margin:0}
+a{color:inherit}
+.band{padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end}
+.lede{margin-top:10px;font-size:17px;max-width:58ch;color:color-mix(in srgb,var(--bandink) 86%,transparent)}
+.tag{display:inline-block;margin-bottom:12px;font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--bandink) 16%,transparent)}
+form.find{display:flex;gap:8px}
+form.find label{display:block;font-weight:600;margin-bottom:6px}
+.findrow{display:flex;gap:8px}
+input[type=search]{flex:1;font:16px "Public Sans",sans-serif;height:46px;padding:0 14px;border-radius:10px;border:1px solid transparent;background:var(--bg);color:var(--ink)}
+button{font:600 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.find button{background:#f1f7f5;color:#0f3b3a;border-color:transparent}
+.msg{margin-top:6px;font-size:14px}
+.msg:empty{display:none}
+.main .wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+.mapbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:621/469;background:var(--sea)}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-x pan-y}
+.mapkey{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:auto 64px auto;gap:2px 6px;align-items:center;padding:6px 9px 5px;border-radius:9px;background:color-mix(in srgb,var(--bg) 88%,transparent);font-size:12px;font-weight:600;pointer-events:none}
+.mapkey i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sink),var(--mid),var(--rise))}
+.mapkey span:first-child{color:var(--sink)}.mapkey span:nth-child(3){color:var(--rise)}
+.mapkey small{grid-column:1/-1;text-align:center;font-size:11px;font-weight:400;color:var(--soft)}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:4px}
+.zoom button{width:40px;min-height:40px;padding:0;font-size:20px;line-height:1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-color:var(--line)}
+.zoom button:disabled{opacity:.45;cursor:default}
+.stamp{position:absolute;left:14px;top:10px;font:800 clamp(26px,4.2vw,44px)/1 Archivo,sans-serif;letter-spacing:-.02em;pointer-events:none;color:var(--ink);text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;font-size:14px}
+.chips button{min-height:36px;font-size:14px;padding:0 12px;background:transparent;color:var(--bandink);border-color:color-mix(in srgb,var(--bandink) 40%,transparent)}
+.chips button[aria-pressed=true]{background:var(--bandink);color:var(--band)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stamp .sh{display:none}
+.stamp small{display:block;font:600 13px "Public Sans",sans-serif;letter-spacing:0;margin-top:4px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.status{min-height:20px;font-size:14px;color:var(--soft);margin-top:6px}
+.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}
+.play{width:52px;height:52px;border-radius:50%;padding:0;background:var(--band);color:var(--bandink);border:0;font-size:18px}
+.track{position:relative}
+input[type=range]{width:100%;height:44px;accent-color:var(--band);margin:0}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);padding:0 2px;gap:4px}
+.legend{margin-top:14px}
+.ramp{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--sink),var(--mid),var(--rise))}
+.lk{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+.lk b{font-weight:600}
+.howlink{font-size:14px;margin-top:8px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin:0 0 6px}
+.lnote{font-size:13px;color:var(--soft);margin-top:6px}
+.opt{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px;cursor:pointer}
+.opt input{width:18px;height:18px;accent-color:var(--band)}
+.coord{font-size:13px;color:var(--soft);margin-top:8px;font-variant-numeric:tabular-nums}
+.skey{font-size:12px;color:var(--soft);margin-top:4px}
+.skey span{display:inline-block;width:16px;height:0;vertical-align:middle;margin:0 4px 0 6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools button{min-height:40px;font-size:14px;padding:0 12px}
+.interp{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.interp .eyebrow span{text-transform:none;letter-spacing:0;font-weight:400}
+.interp p{margin-top:6px}
+#scale{margin-top:6px}
+[hidden]{display:none!important}
+.skey span.lab{display:inline;width:auto;height:auto;margin:0;border:0}
+.outside{font-size:13px;opacity:.8}
+.datap{margin-top:28px}
+.datap dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:10px 0 0;font-size:14px}
+.datap dt{font-weight:600}
+.datap dd{margin:0;color:var(--soft)}
+@media(max-width:600px){.datap dl{grid-template-columns:minmax(0,1fr)}.datap dd{margin-bottom:6px}}
+.skey .k1{border-top:1px solid var(--soft)}.skey .k2{border-top:3px solid var(--ink)}.skey .k3{height:10px;background:var(--line)}
+#spark{margin-top:12px}
+.side{display:grid;gap:18px}
+.peek{display:none}
+@media(max-width:900px){.peek:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;margin-top:10px;text-align:left;padding:9px 12px;border-radius:12px;background:var(--panel)}.peek #pkw{font-size:13px;color:var(--soft);grid-column:1}.peek b{font:800 18px/1.2 Archivo,sans-serif;grid-column:1}.peek b.sink{color:var(--sink)}.peek b.rise{color:var(--rise)}.pkgo{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;font-weight:600;text-decoration:underline}}
+.card{background:var(--panel);border-radius:14px;padding:18px 18px 14px}
+.card .where{font-size:14px;color:var(--soft)}
+.big{font:800 clamp(28px,3.8vw,38px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:6px 0 2px}
+.big.sink{color:var(--sink)}
+.big.rise{color:var(--rise)}
+.card p{margin-top:8px}
+.note{font-size:14px;color:var(--warn)}
+.spark{position:relative;height:150px;touch-action:none;cursor:ew-resize}
+.spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spark svg:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:4px}
+.safe{font-size:14px;color:var(--soft);border-left:3px solid var(--line);padding-left:12px}
+.list{display:grid;gap:8px}
+.list h3{margin-bottom:2px}
+.story{text-align:left;padding:10px 14px;border-radius:12px}
+.story[aria-pressed=true]{border-color:var(--band);box-shadow:inset 4px 0 0 var(--band)}
+.storytext{font-size:15px;margin-top:10px}
+.how{border-top:1px solid var(--line)}
+.how .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.steps{margin:16px 0 0;padding-left:22px;display:grid;gap:10px}
+.diag{width:100%;height:auto;display:block}
+.diag text{font:14px "Public Sans",sans-serif;fill:var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:8px}
+.notes p{color:var(--soft);font-size:15px;margin-top:6px}
+footer{background:var(--band);color:var(--bandink);font-size:14px}
+footer p+p{margin-top:6px}
+@media(max-width:900px){.main .wrap,.top .wrap,.how .wrap{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.mapkey{font-size:10.5px;grid-template-columns:auto 34px auto;gap:1px 4px;padding:3px 6px 2px;right:6px;bottom:6px}.mapkey small{font-size:9.5px}.stamp{font-size:22px}.stamp small{font-size:12px}.stamp .lg{display:none}.stamp .sh{display:inline}.lk{font-size:13px}.ticks span:nth-child(even){visibility:hidden}}
+</style>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<div>
+<span class="tag">UCLA Earth, Planetary, and Space Sciences · draft</span>
+<h1>The ground under the Games</h1>
+<p class="lede" id="lede">Parts of Los Angeles are slowly sinking, and others are rising. A satellite has measured it from space since 2016.</p>
+</div>
+<div>
+<form class="find" id="find" role="search">
+<div style="flex:1">
+<label for="q" class="sr">Find a place</label>
+<div class="findrow">
+<input type="search" id="q" list="placelist" placeholder="Find a place or venue, like Compton or Dodger Stadium" autocomplete="off">
+<button type="submit">Find</button>
+</div>
+<datalist id="placelist"></datalist>
+<p class="msg" id="findmsg" aria-live="polite"></p>
+<div class="chips" id="venues" role="group" aria-label="2028 Games venues"><span>2028 venues:</span></div>
+</div>
+</form>
+</div>
+</div>
+</header>
+
+<main class="band main">
+<div class="wrap">
+<section aria-label="Ground motion map">
+<p class="eyebrow">The whole area on one date</p>
+<div class="mapbox" id="mapbox">
+<canvas id="map" tabindex="0" aria-label="Map of how the ground in the Los Angeles basin moved toward or away from the satellite on the chosen date. Click or tap a spot to see its time series. With the map focused, arrow keys move the chosen spot, plus and minus zoom." aria-describedby="maphint"></canvas>
+<div class="stamp" id="stamp"></div>
+<div class="mapkey" id="mapkey" aria-hidden="true"><span>Away</span><i></i><span>Toward</span><small>from the satellite</small></div>
+<div class="zoom" role="group" aria-label="Zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zreset" aria-label="Show the whole map">&#8634;</button></div>
+<div class="loading" id="loading">Loading the map…</div>
+</div>
+<button type="button" class="peek" id="peek" hidden><span id="pkw"></span><b id="pkv"></b><span class="pkgo">Whole record ↓</span></button>
+<p class="status" id="status" aria-live="polite"></p>
+<div class="time">
+<button class="play" id="play" type="button" aria-label="Play">&#9654;</button>
+<div class="track">
+<input type="range" id="t" min="0" max="1" step="1" value="1" aria-label="Date">
+<div class="ticks" id="ticks"></div>
+</div>
+</div>
+<div class="legend">
+<div class="ramp" aria-hidden="true"></div>
+<div class="lk"><span><b>Away</b> from satellite <span id="lmin"></span></span><span>0</span><span><b>Toward</b> satellite <span id="lmax"></span></span></div>
+<p class="lnote" id="lnote"></p>
+<label class="opt"><input type="checkbox" id="smooth" checked> <span id="smlab">Smooth out air noise</span></label>
+<p class="lnote" id="maphint">Zoom with + and −, pinch, or Ctrl/⌘ and scroll; drag to move when zoomed in. Keyboard: select the map, then use the arrow keys.</p>
+<p class="howlink"><a href="#how">How do we know?</a> · <a href="#datap">About this data</a></p>
+</div>
+</section>
+
+<aside class="side">
+<div class="card" id="card" aria-live="polite">
+<p class="where" id="where"></p>
+<p class="big" id="big"></p>
+<p id="inch" style="color:var(--soft);font-size:15px"></p>
+<p id="scale"></p>
+<div id="spark">
+<p class="eyebrow">This spot on every date</p>
+<div class="spark"><svg id="sparksvg" tabindex="0" role="slider" aria-roledescription="time-series chart" aria-describedby="skey" aria-label="Chart of this spot's motion over time"></svg></div>
+<p class="skey" id="skey"><span class="k1"></span>each pass <span class="k2"></span><span id="k2lab" class="lab">average</span> <span class="k3"></span>too small to tell · cm, + toward / − away from the satellite. Click the chart to show that date on the map.</p>
+</div>
+<p class="coord" id="coord"></p>
+<div class="tools" id="tools" hidden><button type="button" id="csv">Download this spot (CSV)</button><button type="button" id="link">Copy link to this view</button></div>
+<div class="interp" id="interp" hidden>
+<p class="eyebrow">Context and interpretation <span>· draft, to be checked by a scientist</span></p>
+<p id="what"></p>
+<p class="storytext" id="storytext"></p>
+<p id="fault"></p>
+<p class="note" id="note"></p>
+</div>
+</div>
+<p class="safe">Small ground motion is normal in Los Angeles. This map is not a safety rating for any building; for hazards, see the <a href="https://www.conservation.ca.gov/cgs" target="_blank" rel="noopener">California Geological Survey</a>.</p>
+<div class="list">
+<h3>Follow a story</h3>
+<div id="stories" class="list"></div>
+</div>
+</aside>
+</div>
+</main>
+
+<section class="band how" id="how">
+<div class="wrap">
+<div>
+<h2>How a satellite can see the ground move</h2>
+<ol class="steps">
+<li>A radar satellite passes overhead every few days or weeks and times how long its signal takes to bounce back from the ground.</li>
+<li>Comparing passes shows tiny changes in that distance, down to a few millimeters.</li>
+<li>Stacking the passes turns those changes into a movie of the ground moving.</li>
+</ol>
+</div>
+<svg class="diag" viewBox="0 0 520 300" role="img" aria-label="A satellite sends a slanted radar beam to the ground; when the ground sinks, the beam's path gets slightly longer.">
+<rect x="0" y="230" width="520" height="70" fill="var(--mid)"/>
+<path d="M0 230 L520 230" stroke="var(--ink)" stroke-width="2"/>
+<path d="M150 250 L520 250" stroke="var(--sink)" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M412 60 L250 230" stroke="var(--rise)" stroke-width="3"/>
+<path d="M412 60 L269 250" stroke="var(--sink)" stroke-width="3" stroke-dasharray="7 6"/>
+<g transform="translate(412 52) rotate(-20)">
+<rect x="-18" y="-12" width="36" height="24" rx="4" fill="var(--band)"/>
+<rect x="-64" y="-7" width="40" height="14" fill="var(--soft)"/>
+<rect x="24" y="-7" width="40" height="14" fill="var(--soft)"/>
+</g>
+<text x="300" y="26">Satellite</text>
+<text x="20" y="220">Ground before</text>
+<text x="20" y="276">Ground after sinking</text>
+<text x="350" y="160">Radar path gets longer</text>
+</svg>
+</div>
+<div class="wrap notes">
+<div><h3>Reading the map</h3><p id="readmap"></p></div>
+<div><h3>Why some areas are blank</h3><p>Water, steep slopes, thick plants, new construction and fast-moving landslides change too much between passes to be measured, so they are left empty.</p></div>
+</div>
+<div class="wrap datap" id="datap"><h3>About this data</h3><dl id="datalist"></dl></div>
+</section>
+
+<footer class="band"><div class="wrap">
+<p>Made at UCLA Earth, Planetary, and Space Sciences for LA-Geo2028.</p>
+<p id="credit"></p>
+<p id="about"></p>
+<p>Draft for review. Captions and place positions have not yet been checked by a scientist.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* Which dataset: ?data=<folder> under data/ (default la). Shared content: data/site/la.json (places, stories) and data/layers (faults, freeways), all in latitude/longitude. */
+const cv=$('map'),cx=cv.getContext('2d'),tr=$('t'),DS=(new URLSearchParams(location.search).get('data')||'la').replace(/[^a-z0-9_-]/gi,''),DIR='data/'+DS+'/',SITE='data/site/la.json',LAYERS='data/layers/';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color.match(/\d+(\.\d+)?/g).slice(0,3).map(Number)};
+const fmtCm=mm=>{const c=Math.abs(mm)/10;return (c<10?c.toFixed(1):Math.round(c))+' cm'};
+const fmtIn=mm=>{const i=Math.abs(mm)/25.4;return (i<10?i.toFixed(1):Math.round(i))+' in'};
+const fmtD=(s,o)=>new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',o||{month:'short',year:'numeric'});
+const fmtDay=s=>fmtD(s,{month:'short',day:'numeric',year:'numeric'});
+/* Display settings, set per dataset from meta.display: color limit (mm), smoothing window (days, centered on each date), and the change below which a spot reads as no clear change (mm; a placeholder for a scientist to set). */
+let RANGE=50,SMD=75,WIN=[],SAME=20,smLabel='5-month average',smShort='5-month avg.';
+
+/* Site content (places, venues, stories, example notes), loaded from SITE in latitude/longitude and placed on the dataset's grid at start. Arrays keep the shape [name, column, row]. */
+let VENUES=[],CITIES=[],MORE=[],PLACES=[],FILLS=[],STORIES=[],NOTES=[],LABELS=[],FIND=[],OUTSIDE=[];
+const SHORT=n=>n.replace(' & Intuit Dome','').replace(' waterfront venues','').replace(" (Athletes' Village)",'').replace(' stadium','');
+const inGrid=(x,y)=>x>=0&&y>=0&&x<meta.width&&y<meta.height;
+function placeSite(site){const g=a=>ll2g(a[0],a[1]),row=q=>{const[x,y]=g(q.at);return[q.n,x,y]};
+ const ven=site.venues.map(row);OUTSIDE=ven.filter(v=>!inGrid(v[1],v[2])).map(v=>v[0]);VENUES=ven.filter(v=>inGrid(v[1],v[2]));
+ CITIES=site.cities.map(row).filter(v=>inGrid(v[1],v[2]));PLACES=site.places.map(row).filter(v=>inGrid(v[1],v[2]));
+ FILLS=((site.landfills||{}).at||[]).map(g);
+ STORIES=(site.stories||[]).map(q=>({...q,at:g(q.at)})).filter(q=>inGrid(q.at[0],q.at[1]));
+ NOTES=(site.notes||[]).map(q=>({...q,at:g(q.at)})).filter(q=>inGrid(q.at[0],q.at[1]));
+ LABELS=[...VENUES.map(([n,x,y])=>({n,x,y,k:'venue'})).sort((p,q)=>/^UCLA/.test(q.n)-/^UCLA/.test(p.n)),...CITIES.map(([n,x,y])=>({n,x,y,k:'city'}))];   /* venues placed first; cities only where there is room */
+ MORE=(site.more_venues||[]).map(q=>{const[x,y]=g(q.at);return{n:q.n+' (2028 '+q.s+')',x,y,k:'place'}}).filter(q=>inGrid(q.x,q.y));
+ FIND=[...VENUES.map(([n,x,y])=>({n,x,y,k:'venue'})),...MORE,...[...CITIES,...PLACES].map(([n,x,y])=>({n,x,y,k:'place'}))]}
+/* Example notes shown on the map when the page opens, so the colors teach themselves: the measurement, and where. They go away at the first tap, play, search or story. */
+const noteVals=()=>NOTES.map(n=>{const s=snap(n.at[0],n.at[1]),v=atF(cur(+tr.value)||raw[N-1],s.x,s.y);return{...n,x:s.x,y:s.y,v}}).filter(n=>n.v!==null&&Math.abs(n.v)>=SAME);
+const noteHead=n=>Math.round(Math.abs(n.v)/10)+' cm '+(n.v<0?'away from':'toward')+' satellite';
+const noteSub=(n,sm)=>(sm?n.s:n.p.replace(/^./,c=>c.toUpperCase()))+' · since '+meta.dates[0].slice(0,4);
+const REF=meta=>({n:'Reference point',x:meta.ref.c+.5,y:meta.ref.r+.5,k:'ref'});
+
+let view={s:1,x:0,y:0},dragged=false,intro=true,smoothOn=true,meta,shade,raw,sm=new Map(),faults=null,roads=null,story='',full=false,fullP=null,sel=null,timer=0,N=0;
+
+async function decode(url){let res;for(let tries=0;;tries++){try{res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);break}catch(e){if(tries>2)throw e;await new Promise(r=>setTimeout(r,400*(tries+1)))}}
+ const bm=await createImageBitmap(await res.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+ const c=decode.c||(decode.c=document.createElement('canvas'));if(c.width!==bm.width||c.height!==bm.height){c.width=bm.width;c.height=bm.height}   /* one reused canvas: less memory churn on long records */
+ const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);g.drawImage(bm,0,0);bm.close();return g.getImageData(0,0,c.width,c.height).data}
+async function frame(i){const img=await decode(DIR+'d'+String(i).padStart(2,'0')+'.png'),a=new Int16Array(meta.width*meta.height);
+ for(let k=0;k<a.length;k++){const u=(img[k*4]<<8)|img[k*4+1];a[k]=u===0?meta.nodata:u-32768}raw[i]=a}
+/* Values as measured: each date's displacement (mm) relative to the first date and the reference point, as exported from MintPy. */
+/* Shown values: as measured, or smoothed. Smoothed maps are made when needed (a few ms each) and only the last few are kept,
+   so memory stays at about one copy of the record (width × height × dates × 2 bytes). */
+const cur=i=>smoothOn?smGet(i):raw[i];
+function smGet(i){if(!raw[i])return null;let a=sm.get(i);if(a){sm.delete(i);sm.set(i,a);return a}
+ const[lo,hi]=WIN[i],ready=raw.slice(lo,hi+1).every(Boolean);a=smooth(i);if(ready){sm.set(i,a);if(sm.size>12)sm.delete(sm.keys().next().value)}return a}
+/* Display smoothing (on by default, switchable): mean of the dates within ±SMD days of this date, kept only where the date itself has data. */
+function smooth(i){const n=meta.width*meta.height,[a,b]=WIN[i],out=new Int16Array(n),s=new Float32Array(n),c=new Uint8Array(n);
+ for(let j=a;j<=b;j++){const f=raw[j];if(!f)continue;for(let k=0;k<n;k++)if(f[k]!==meta.nodata){s[k]+=f[k];c[k]++}}
+ const me=raw[i];for(let k=0;k<n;k++)out[k]=me[k]===meta.nodata||!c[k]?meta.nodata:Math.round(s[k]/c[k]);return out}
+/* Map coordinates. The grid is either latitude/longitude (EPSG 4326, as MintPy often writes) or UTM (EPSG 326zz north, 327zz south), WGS84.
+   g2ll: grid position (column, row; continuous) to [lat, lon]. ll2g: the reverse. */
+const D2R=Math.PI/180,EA=6378137,EF=1/298.257223563,E2=EF*(2-EF),EP2=E2/(1-E2),K0=0.9996;
+function utm(){const e=meta.epsg;if(e>32600&&e<32661)return{z:e-32600,s:0};if(e>32700&&e<32761)return{z:e-32700,s:1};return null}
+function g2ll(x,y){const X=meta.x0+x*meta.dx,Y=meta.y0+y*meta.dy;if(meta.epsg===4326)return[Y,X];const u=utm(),lon0=(u.z*6-183)*D2R;
+ const E=X-500000,Nn=Y-(u.s?1e7:0),mu=Nn/K0/(EA*(1-E2/4-3*E2*E2/64-5*E2**3/256)),e1=(1-Math.sqrt(1-E2))/(1+Math.sqrt(1-E2));
+ const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+ const sp=Math.sin(p1),cp=Math.cos(p1),T=Math.tan(p1)**2,C=EP2*cp*cp,Nr=EA/Math.sqrt(1-E2*sp*sp),R=EA*(1-E2)/(1-E2*sp*sp)**1.5,D=E/(Nr*K0);
+ const lat=p1-(Nr*Math.tan(p1)/R)*(D*D/2-(5+3*T+10*C-4*C*C-9*EP2)*D**4/24+(61+90*T+298*C+45*T*T-252*EP2-3*C*C)*D**6/720);
+ const lon=lon0+(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*EP2+24*T*T)*D**5/120)/cp;return[lat/D2R,lon/D2R]}
+function ll2g(lat,lon){if(meta.epsg===4326)return[(lon-meta.x0)/meta.dx,(lat-meta.y0)/meta.dy];const u=utm(),ph=lat*D2R,lam0=(u.z*6-183)*D2R;
+ const sp=Math.sin(ph),cp=Math.cos(ph),Nr=EA/Math.sqrt(1-E2*sp*sp),T=Math.tan(ph)**2,C=EP2*cp*cp,A=cp*(lon*D2R-lam0);
+ const M=EA*((1-E2/4-3*E2*E2/64-5*E2**3/256)*ph-(3*E2/8+3*E2*E2/32+45*E2**3/1024)*Math.sin(2*ph)+(15*E2*E2/256+45*E2**3/1024)*Math.sin(4*ph)-(35*E2**3/3072)*Math.sin(6*ph));
+ const E=K0*Nr*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*EP2)*A**5/120)+500000;
+ const Nn=K0*(M+Nr*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*EP2)*A**6/720))+(u.s?1e7:0);
+ return[(E-meta.x0)/meta.dx,(Nn-meta.y0)/meta.dy]}
+const fmtLL=(x,y)=>{const[la,lo]=g2ll(Math.floor(x)+.5,Math.floor(y)+.5);return Math.abs(la).toFixed(4)+'° '+(la<0?'S':'N')+', '+Math.abs(lo).toFixed(4)+'° '+(lo<0?'W':'E')};
+const COMPASS=a=>['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(((a%360)+360)%360/45)%8];
+
+/* The dataset description (meta.json) is checked before use, so a new dataset fails with a clear message rather than a wrong map. */
+function checkMeta(m){const need=['dates','width','height','nodata','x0','y0','dx','dy','epsg','ref'],miss=need.filter(k=>m[k]==null);
+ if(miss.length)throw new Error('The dataset description (meta.json) is missing: '+miss.join(', ')+'.');
+ if(m.epsg!==4326&&!(m.epsg>32600&&m.epsg<32661)&&!(m.epsg>32700&&m.epsg<32761))throw new Error('Map coordinates EPSG:'+m.epsg+' are not supported yet; export in latitude/longitude (4326) or UTM.');
+ if((m.units||'mm')!=='mm')throw new Error('Values must be in millimeters (meta.json units: '+m.units+').')}
+/* Settings and wording that depend on the dataset. */
+function settings(){const d=meta.display||{};SAME=d.noise_mm??20;
+ if(!meta.pixel_m)meta.pixel_m=meta.epsg===4326?Math.abs(meta.dx)*111320*Math.cos(meta.y0*D2R):Math.abs(meta.dx);
+ if(d.range_mm)RANGE=d.range_mm;else{const v=[...raw[N-1]].filter(q=>q!==meta.nodata).map(Math.abs).sort((a,b)=>a-b);RANGE=[10,20,50,100,200,500,1000,2000].find(r=>r>=v[Math.floor(v.length*.98)])||2000}
+ SMD=smoothHalfDays(meta);const T=meta.dates.map(dayN);WIN=T.map(t=>{let a=T.findIndex(u=>u>=t-SMD),b=a;while(b+1<N&&T[b+1]<=t+SMD)b++;return[a,b]});
+ const full=2*SMD;smLabel=full>=50?Math.round(full/30.44)+'-month average':Math.round(full)+'-day average';smShort=full>=50?Math.round(full/30.44)+'-month avg.':Math.round(full)+'-day avg.'}
+/* Smoothing window, in days on each side of a date: from meta.display.smooth_window_days (full width), else 150 days (about 5 months). */
+const dayN=s=>+new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)))/864e5;
+function smoothHalfDays(m){const d=m.display||{};return(d.smooth_window_days??150)/2}
+function fillText(){const m=meta,inc=m.incidence_deg,refName=m.ref.name||'',when=fmtDay(m.dates[0]),total=(m.source||{}).dates_in_file||N;
+ const lead=fmtD(m.dates[0],{month:'long',year:'numeric'}),last=fmtD(m.dates[N-1],{month:'long',year:'numeric'});
+ $('lede').textContent='Parts of Los Angeles are slowly sinking, and others are rising. A satellite has measured it from space since '+lead+'.';
+ $('smlab').textContent='Smooth out air noise ('+smLabel+')';$('k2lab').textContent=smLabel;
+ $('lnote').textContent='Motion along the satellite’s slanted line of sight. In the LA basin most ground motion is up and down, so away is mostly sinking and toward is mostly rising. Zero is the first pass ('+when+'), at the reference point'+(refName?', '+refName:'')+' (▲ on the map).';
+ $('readmap').textContent=(m.look_az_deg!=null?'The satellite looks down at a slant from the '+COMPASS(m.look_az_deg+180)+(inc?', about '+Math.round(inc)+'° from straight down,':'')+' and':'The satellite')+' measures how far the ground moved along that slanted “line of sight”. Brown means the ground moved away from the satellite, green toward it. Where the ground mostly moves up and down, away means sinking and toward means rising, but sideways motion shows up too. Every value is relative to the first pass and to a reference point'+(refName?' ('+refName+')':'')+', treated as fixed. By default each date shows a '+smLabel+' around it, to calm the effect of the air; switch smoothing off to see each single satellite pass. Each dot covers about '+Math.round(m.pixel_m)+' m, so the map shows neighborhoods, not single buildings.';
+ $('credit').textContent='Fault lines: USGS Quaternary Fault and Fold Database. Freeways: US Census Bureau TIGER/Line. Venue positions: © OpenStreetMap contributors. Data: '+(m.credit||m.name||'not stated');
+ $('about').textContent='This draft shows '+(m.name||'a satellite radar time series')+', from '+lead+' to '+last+'. '+(m.caveats||[]).join(' ');
+ const ref=g2ll(m.ref.c+.5,m.ref.r+.5),L=[
+  ['Dataset',(m.name||'')+(DS!=='la'?' (folder '+DS+')':'')],
+  ['Satellite',[m.sensor,m.orbit&&m.orbit+' orbit',m.heading_deg!=null&&'heading '+m.heading_deg+'°',m.look_az_deg!=null&&'looking toward '+m.look_az_deg+'°',inc&&'incidence about '+inc+'°'].filter(Boolean).join(', ')||'not stated'],
+  ['What is measured','Change in distance along the satellite’s line of sight, in millimeters; '+(m.sign||'positive = toward the satellite')+'.'],
+  ['Dates',N+' dates shown'+(total!==N?' of '+total+' in the file':'')+', '+fmtDay(m.dates[0])+' to '+fmtDay(m.dates[N-1])+'.'],
+  ['Reference',(refName||'Reference pixel')+' at '+Math.abs(ref[0]).toFixed(4)+'° '+(ref[0]<0?'S':'N')+', '+Math.abs(ref[1]).toFixed(4)+'° '+(ref[1]<0?'W':'E')+' (grid row '+m.ref.r+', column '+m.ref.c+'), and the first date, '+when+'.'],
+  ['Grid',m.width+' × '+m.height+' pixels of about '+Math.round(m.pixel_m)+' m, '+(m.epsg===4326?'latitude/longitude':'UTM zone '+utm().z+(utm().s?'S':'N'))+' (EPSG:'+m.epsg+').'],
+  ['Processing',[m.source&&m.source.file&&'from '+m.source.file,m.source&&m.source.processor&&'processor '+m.source.processor,m.source&&m.source.looks&&m.source.looks+' × '+m.source.looks+' averaged',m.source&&m.source.mask&&'mask '+m.source.mask].filter(Boolean).join(', ')||'not stated'],
+  ['Corrections',m.corrections||'not stated'],
+  ['Display choices','Color scale ±'+fmtCm(RANGE)+'; smoothing: '+smLabel+' (dates within '+Math.round(SMD)+' days either side)'+(meta.display&&meta.display.smooth_window_days!=null?'':' (default)')+'; changes under '+fmtCm(SAME)+' read as “no clear change”'+(meta.display&&meta.display.noise_mm!=null?'':' (default)')+'. These are display choices for this draft, not results.'],
+  ['Data check','<span id="chk">Waiting for the full record to load.</span>']];
+ $('datalist').innerHTML=L.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')}
+
+/* First load: only what the still map needs (meta, relief, last few months). */
+async function start(){
+ const mr=await fetch(DIR+'meta.json',{cache:'no-cache'});if(!mr.ok)throw new Error('No dataset called “'+DS+'” was found.');
+ meta=await mr.json();checkMeta(meta);N=meta.dates.length;raw=new Array(N);sm.clear();
+ const sp=fetch(SITE,{cache:'no-cache'}).then(r=>r.json());
+ const toGrid=l=>{l.p=l.p.map(([lo,la])=>ll2g(la,lo))};
+ fetch(LAYERS+'faults.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{j.faults.forEach(f=>f.lines.forEach(toGrid));faults=j;draw()}).catch(()=>{});
+ fetch(LAYERS+'roads.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{j.roads.forEach(toGrid);roads=j.roads;draw()}).catch(()=>{});
+ const sh=decode(DIR+'shade.png').catch(()=>null),tl=dayN(meta.dates[N-1])-smoothHalfDays(meta),first=[];for(let i=0;i<N;i++)if(dayN(meta.dates[i])>=tl)first.push(i);   /* the still map needs the latest dates (enough for its average) */
+ await Promise.all(first.map(frame));shade=await sh;settings();placeSite(await sp);
+ tr.max=N-1;tr.value=N-1;fillText();
+ const ys=+meta.dates[0].slice(0,4),ye=+meta.dates[N-1].slice(0,4),st=Math.max(1,Math.ceil((ye-ys)/6)),tk=[];for(let y=ys;y<=ye;y+=st)tk.push(y);
+ $('ticks').innerHTML=tk.map(y=>'<span>'+y+'</span>').join('');
+ $('placelist').innerHTML=FIND.map(p=>'<option value="'+p.n.replace(/"/g,'&quot;')+'">').join('');
+ $('stories').innerHTML=STORIES.map(s=>'<button type="button" class="story" data-id="'+s.id+'" aria-pressed="false">'+s.t+'</button>').join('');
+ $('venues').insertAdjacentHTML('beforeend',VENUES.map(([n],i)=>'<button type="button" data-i="'+i+'" aria-pressed="false" aria-label="'+n.replace(/"/g,'&quot;')+'">'+SHORT(n)+'</button>').join('')+(OUTSIDE.length?'<span class="outside">Outside this dataset: '+OUTSIDE.map(SHORT).join(', ')+'</span>':''));
+ document.querySelectorAll('.story').forEach(b=>b.addEventListener('click',()=>openStory(b.dataset.id)));
+ document.querySelectorAll('#venues button').forEach(b=>b.addEventListener('click',()=>{const[n,x,y]=VENUES[+b.dataset.i];choose({n,x,y,k:'venue'},b)}));
+ $('loading').style.display='none';clampView();size();await restore()}
+
+/* The rest of the record loads only when someone asks for it (play, slider, a tap, a story, a search). */
+function ensureFull(){if(full)return Promise.resolve();if(fullP)return fullP;
+ fullP=(async()=>{let next=0,done=raw.filter(Boolean).length;const todo=[...Array(N).keys()].filter(i=>!raw[i]);$('status').textContent='Loading the full record… '+done+' of '+N;
+  await Promise.all(Array.from({length:8},async()=>{while(next<todo.length){await frame(todo[next++]);done++;$('status').textContent='Loading the full record… '+done+' of '+N}}));
+  const ck=meta.checks||[],okk=ck.every(c=>c.v.every((v,i)=>raw[i][c.r*meta.width+c.c]===v));if(!okk)$('about').textContent+=' Warning: the data check failed, so values may be wrong.';
+  $('chk').textContent=!ck.length?'No check values in this dataset.':okk?'Passed: all '+N+' dates of '+ck.length+' test pixels decode exactly as exported.':'FAILED: decoded values differ from the exported test pixels.';
+  full=true;sm.clear();$('status').textContent=''})();
+ fullP.catch(()=>{$('status').textContent='Could not load the full record. Please reload the page.';fullP=null});return fullP}
+
+const atF=(f,x,y)=>{const c=Math.floor(x),r=Math.floor(y);if(!f||c<0||r<0||c>=meta.width||r>=meta.height)return null;const v=f[r*meta.width+c];return v===meta.nodata?null:v};
+const valid=(x,y)=>atF(raw[N-1],x,y)!==null;
+function snap(x,y){if(valid(x,y))return{x,y,d:0};const c0=Math.floor(x),r0=Math.floor(y);let best=null;
+ for(let r=1;r<=12&&!best;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r||!valid(c0+dx,r0+dy))continue;const d=Math.hypot(dx,dy);if(!best||d<best.d)best={x:c0+dx+.5,y:r0+dy+.5,d}}
+ return best?{x:best.x,y:best.y,d:best.d*meta.pixel_m}:{x,y,d:0}}
+function rate(x,y){const t0=+new Date(fmtD(meta.dates[0],{year:'numeric',month:'short',day:'numeric'}));let n=0,st=0,sv=0,stt=0,stv=0;
+ meta.dates.forEach((d,i)=>{const v=atF(raw[i],x,y);if(v===null)return;const t=(+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))-t0)/31557600000;n++;st+=t;sv+=v;stt+=t*t;stv+=t*v});
+ return n<10?null:(n*stv-st*sv)/(n*stt-st*st)}
+
+function size(){const r=cv.getBoundingClientRect(),dp=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);draw()}
+const vw=()=>meta.width/view.s,vh=()=>meta.height/view.s;
+const toPx=(x,y)=>[(x-view.x)/vw()*cv.width,(y-view.y)/vh()*cv.height];
+const p2g=(cx0,cy0)=>{const r=cv.getBoundingClientRect();return[view.x+(cx0-r.left)/r.width*vw(),view.y+(cy0-r.top)/r.height*vh()]};
+const MAXZ=16;
+function clampView(){view.s=Math.min(MAXZ,Math.max(1,view.s));view.x=Math.min(Math.max(0,view.x),meta.width-vw());view.y=Math.min(Math.max(0,view.y),meta.height-vh());
+ cv.style.touchAction=view.s>1?'none':'pan-x pan-y';$('zreset').disabled=view.s===1;$('zin').disabled=view.s>=MAXZ;$('zout').disabled=view.s===1}
+function zoomAt(f,gx,gy){if(gx===undefined){gx=view.x+vw()/2;gy=view.y+vh()/2}const fx=(gx-view.x)/vw(),fy=(gy-view.y)/vh();view.s*=f;clampView();view.x=gx-fx*vw();view.y=gy-fy*vh();clampView();draw()}
+function follow(x,y){if(x<view.x||x>view.x+vw()||y<view.y||y>view.y+vh()){view.x=x-vw()/2;view.y=y-vh()/2;clampView()}}
+function draw(){
+ const W=cv.width,H=cv.height;if(!W||!meta||!raw[N-1])return;
+ const fi=+tr.value,f=cur(fi)||raw[N-1],gw=Math.max(60,Math.round(W/2)),gh=Math.round(gw*H/W),VW=vw(),VH=vh();
+ const S=css('--sink'),M=css('--mid'),R=css('--rise'),INK=css('--ink'),BG=css('--bg'),img=new ImageData(gw,gh);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=view.x+(i+.5)/gw*VW,y=view.y+(j+.5)/gh*VH,cc=Math.floor(x),rr=Math.floor(y),p=(j*gw+i)*4;
+  const s=(shade?shade[(rr*meta.width+cc)*4]/255:.8),gray=M.map(q=>q*(0.55+0.45*s)),v=atF(f,x,y);let c;
+  if(v===null)c=gray.map(q=>q*0.92);else{const k=Math.min(1,Math.abs(v)/RANGE)**0.7*0.92,e=v<0?S:R;c=[0,1,2].map(n=>gray[n]+(e[n]-gray[n])*k)}
+  img.data[p]=c[0];img.data[p+1]=c[1];img.data[p+2]=c[2];img.data[p+3]=255}
+ const o=document.createElement('canvas');o.width=gw;o.height=gh;o.getContext('2d').putImageData(img,0,0);cx.imageSmoothingEnabled=VW/gw>1;cx.drawImage(o,0,0,W,H);   /* zoomed in past one pixel per sample: keep pixels sharp, so each 120 m cell shows as measured */
+ const d=W/cv.getBoundingClientRect().width,ink='rgb('+INK+')',bg='rgb('+BG+')';cx.lineJoin='round';
+ if(roads)drawRoads(d,ink);
+ const fl=shownFaults();if(faults&&(sel||story==='faults')){if(story!=='faults'){cx.globalAlpha=.3;drawFaults(faults.faults.filter(f=>f!==fl[0]),d,bg);cx.globalAlpha=1}drawFaults(fl,d,bg)}
+ $('stamp').innerHTML=fmtDay(meta.dates[fi])+'<small><span class="lg">Line-of-sight change since </span><span class="sh">Since </span>'+fmtDay(meta.dates[0])+(smoothOn?' · '+smShort:'')+'</small>';
+ cx.font='600 '+(13*d)+'px "Public Sans",sans-serif';cx.textBaseline='middle';
+ const boxes=[],cr=cv.getBoundingClientRect(),sr=$('stamp').getBoundingClientRect();
+ if(sr.width)boxes.push([(sr.left-cr.left)*d-6*d,(sr.top-cr.top)*d-6*d,(sr.right-cr.left)*d+6*d,(sr.bottom-cr.top)*d+6*d]);
+ const stampBox=boxes[0];
+ for(const id of ['mapkey']){const k=$(id).getBoundingClientRect();if(k.width)boxes.push([(k.left-cr.left)*d-4*d,(k.top-cr.top)*d-4*d,(k.right-cr.left)*d+4*d,(k.bottom-cr.top)*d+4*d])}   /* keep labels off the key */
+ if(sel){const[a,b]=toPx(sel.x,sel.y);boxes.push([a-14*d,b-14*d,a+14*d,b+14*d])}
+ const small=cr.width<520;
+ /* On phones the example notes come before the place names, so the sinking example is not crowded out; venue squares stay clear. */
+ if(intro&&!sel&&small){LABELS.forEach(pl=>{if(pl.k!=='venue')return;const[a,b]=toPx(pl.x,pl.y);boxes.push([a-7*d,b-7*d,a+7*d,b+7*d])});drawNotes(d,bg,ink,boxes,W,H)}
+ [...LABELS,REF(meta)].forEach(pl=>{if(small&&pl.k==='city')return;const[a,b]=toPx(pl.x,pl.y);if(pl.k==='ref'&&stampBox&&a>stampBox[0]-12*d&&a<stampBox[2]+12*d&&b>stampBox[1]-12*d&&b<stampBox[3]+12*d)return;const nm=small&&pl.k==='venue'?SHORT(pl.n).replace('Inglewood','Inglewood stadium'):pl.n;
+  cx.fillStyle=bg;cx.strokeStyle=ink;cx.lineWidth=2*d;cx.beginPath();if(pl.k==='venue')cx.rect(a-5*d,b-5*d,10*d,10*d);else if(pl.k==='ref'){cx.moveTo(a,b-6*d);cx.lineTo(a+5.5*d,b+4*d);cx.lineTo(a-5.5*d,b+4*d);cx.closePath()}else cx.arc(a,b,3.5*d,0,7);cx.fill();cx.stroke();
+  cx.lineWidth=4*d;cx.strokeStyle=bg;cx.fillStyle=ink;
+  const tw=cx.measureText(nm).width,th=16*d,ok=([x0,y0])=>x0>8*d&&x0+tw<W-8*d&&y0>th&&y0<H-th&&!boxes.some(q=>x0<q[2]&&x0+tw>q[0]&&y0-th/2<q[3]&&y0+th/2>q[1]);
+  const pos=[[a+13*d,b],[a-13*d-tw,b],[a-tw/2,b+17*d],[a-tw/2,b-17*d],[a+18*d,b],[a-18*d-tw,b],[a-tw/2,b+22*d],[a-tw/2,b-22*d]].find(ok);if(!pos)return;
+  boxes.push([pos[0],pos[1]-th/2,pos[0]+tw,pos[1]+th/2]);cx.textAlign='left';cx.strokeText(nm,pos[0],pos[1]);cx.fillText(nm,pos[0],pos[1])});
+ faultLabels(fl,d,bg,boxes,W,H);
+ if(intro&&!sel&&!small)drawNotes(d,bg,ink,boxes,W,H);
+ if(roads)roadShields(d,ink,bg,boxes,W,H,small);
+ if(sel){const[a,b]=toPx(sel.x,sel.y);cx.lineWidth=3*d;cx.strokeStyle=bg;cx.beginPath();cx.arc(a,b,11*d,0,7);cx.stroke();cx.lineWidth=2*d;cx.strokeStyle=ink;cx.beginPath();cx.arc(a,b,11*d,0,7);cx.stroke();cx.beginPath();cx.arc(a,b,2.5*d,0,7);cx.fillStyle=ink;cx.fill()}
+ const kmTotal=VW*meta.pixel_m/1000,km=[50,20,10,5,2,1,.5,.2].find(k=>k<=kmTotal/4)||.2,sp=km/kmTotal*W;
+ cx.fillStyle=ink;cx.fillRect(14*d,H-24*d,sp,3*d);cx.textAlign='left';cx.lineWidth=4*d;cx.strokeStyle=bg;const kl=km<1?km*1000+' m':km+' km';cx.strokeText(kl,14*d,H-36*d);cx.fillText(kl,14*d,H-36*d);
+ $('lmin').textContent=fmtCm(RANGE);$('lmax').textContent=fmtCm(RANGE);
+ card();saveState();if(intro&&!timer&&!$('status').textContent.startsWith('Loading'))$('status').textContent='Press ▶ to watch '+meta.dates[0].slice(0,4)+' to '+meta.dates[N-1].slice(0,4)+' play out.';else if(!intro&&/^Press/.test($('status').textContent))$('status').textContent=''}
+/* Faults: all of them during the Faults story; after a tap, all faint, with the one nearest the chosen spot drawn and named in full. */
+const segD=(px,py,[x1,y1],[x2,y2])=>{const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L)):0;return Math.hypot(px-x1-t*dx,py-y1-t*dy)};
+function nearestFault(p){if(!faults)return null;if(p.nf!==undefined)return p.nf;let best=null;
+ faults.faults.forEach(f=>f.lines.forEach(l=>{for(let i=0;i<l.p.length-1;i++){const dd=segD(p.x,p.y,l.p[i],l.p[i+1]);if(!best||dd<best.d)best={f,d:dd}}}));
+ p.nf=best&&best.d*meta.pixel_m/1000<=15?{f:best.f,km:best.d*meta.pixel_m/1000}:null;return p.nf}
+function shownFaults(){if(!faults)return[];if(story==='faults')return faults.faults;const nf=sel&&nearestFault(sel);return nf?[nf.f]:[]}
+/* Freeways, faint, for finding your way; a few carry their number in a small gray pill, quieter than place names, where there is room (fewest on phones). */
+const SHIELDS=['405','10','110','5','101','710','605','105','91','60','210','57'],SHIELDS_SMALL=['405','10','110','5','710'];
+function drawRoads(d,ink){cx.save();cx.globalAlpha=.4;cx.strokeStyle=ink;cx.lineWidth=1.3*d;cx.lineCap='round';cx.beginPath();
+ roads.forEach(l=>l.p.forEach(([x,y],n)=>{const[a,b]=toPx(x,y);n?cx.lineTo(a,b):cx.moveTo(a,b)}));cx.stroke();cx.restore()}
+function roadShields(d,ink,bg,boxes,W,H,small){const soft='rgb('+css('--soft')+')';cx.font='600 '+(9.5*d)+'px "Public Sans",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+ (small?SHIELDS_SMALL:SHIELDS).forEach(r=>{const pts=[];roads.forEach(l=>{if(l.r===r)l.p.forEach((q,i)=>{if(i%2===0)pts.push(q)})});if(!pts.length)return;
+  const mx=pts.reduce((m,q)=>m+q[0],0)/pts.length,my=pts.reduce((m,q)=>m+q[1],0)/pts.length;pts.sort((u,v)=>Math.hypot(u[0]-mx,u[1]-my)-Math.hypot(v[0]-mx,v[1]-my));
+  const w=cx.measureText(r).width+7*d,h=13*d;
+  for(const q of pts){const[a,b]=toPx(q[0],q[1]),x0=a-w/2,y0=b-h/2;if(x0<6*d||y0<6*d||x0+w>W-6*d||y0+h>H-6*d||boxes.some(k=>x0<k[2]+3*d&&x0+w>k[0]-3*d&&y0<k[3]+3*d&&y0+h>k[1]-3*d))continue;
+   cx.save();cx.globalAlpha=.75;cx.fillStyle=bg;cx.beginPath();cx.roundRect(x0,y0,w,h,h/2);cx.fill();cx.globalAlpha=.45;cx.strokeStyle=ink;cx.lineWidth=1*d;cx.stroke();cx.restore();cx.fillStyle=soft;cx.fillText(r,a,b+.5*d);boxes.push([x0,y0,x0+w,y0+h]);return}});cx.textBaseline='middle'}
+function drawFaults(list,d,bg){const col='rgb('+css('--fault')+')';
+ list.forEach(f=>f.lines.forEach(l=>{cx.setLineDash(f.buried?[2*d,4*d]:l.t==='Inferred'?[6*d,5*d]:[]);cx.beginPath();l.p.forEach(([x,y],n)=>{const[a,b]=toPx(x,y);n?cx.lineTo(a,b):cx.moveTo(a,b)});
+  cx.strokeStyle=bg;cx.lineWidth=(f.buried?4:5)*d;cx.stroke();cx.strokeStyle=col;cx.lineWidth=(f.buried?2:2.5)*d;cx.stroke()}));cx.setLineDash([])}
+/* Each fault's name goes beside its line: one fault, at the free spot nearest the chosen spot; several, nearest each fault's middle. */
+function faultLabels(list,d,bg,boxes,W,H){const col='rgb('+css('--fault')+')';cx.font='700 '+(12.5*d)+'px "Public Sans",sans-serif';cx.textBaseline='middle';cx.textAlign='left';
+ const [ax,ay]=sel?[sel.x,sel.y]:[meta.width/2,meta.height/2];
+ list.forEach(f=>{const t=f.n,tw=cx.measureText(t).width,th=16*d,free=(x0,y0)=>x0>8*d&&x0+tw<W-8*d&&y0>th&&y0<H-th&&!boxes.some(q=>x0<q[2]&&x0+tw>q[0]&&y0-th/2<q[3]&&y0+th/2>q[1]);
+  const pts=[];f.lines.forEach(l=>l.p.forEach((q,i)=>{if(i%3===0)pts.push(q)}));
+  const [cx0,cy0]=list.length>1?[pts.reduce((m,q)=>m+q[0],0)/pts.length,pts.reduce((m,q)=>m+q[1],0)/pts.length]:[ax,ay];   /* several faults: start from each fault's middle */
+  pts.sort((u,v)=>Math.hypot(u[0]-cx0,u[1]-cy0)-Math.hypot(v[0]-cx0,v[1]-cy0));
+  for(const q of pts){const[a,b]=toPx(q[0],q[1]);const x0=[a+10*d,a-10*d-tw].find(x=>free(x,b));if(x0===undefined)continue;
+   cx.lineWidth=4*d;cx.strokeStyle=bg;cx.fillStyle=col;cx.strokeText(t,x0,b);cx.fillText(t,x0,b);boxes.push([x0,b-th/2,x0+tw,b+th/2]);return}})}
+function drawNotes(d,bg,ink,boxes,W,H){const sm=W/d<520,f1=sm?13:15,f2=sm?11:12;
+ noteVals().forEach(n=>{const col='rgb('+css(n.v<0?'--sink':'--rise')+')',t1=noteHead(n),t2=noteSub(n,sm),pad=(sm?6:8)*d,bh=(sm?38:44)*d;
+  cx.font='800 '+(f1*d)+'px Archivo,sans-serif';const w1=cx.measureText(t1).width;cx.font='600 '+(f2*d)+'px "Public Sans",sans-serif';const w2=cx.measureText(t2).width,bw=Math.max(w1,w2)+2*pad;
+  const[a,b]=toPx(n.x,n.y),free=([x0,y0])=>x0>6*d&&x0+bw<W-6*d&&y0>6*d&&y0+bh<H-6*d&&!boxes.some(q=>x0<q[2]&&x0+bw>q[0]&&y0<q[3]&&y0+bh>q[1]);
+  const pos=[[a+18*d,b-bh/2],[a-18*d-bw,b-bh/2],[a-bw/2,b+18*d],[a-bw/2,b-18*d-bh],[a+18*d,b+8*d],[a-18*d-bw,b+8*d],[a+18*d,b-bh-8*d],[a-18*d-bw,b-bh-8*d]].find(free);if(!pos)return;
+  const[x0,y0]=pos,ex=Math.max(x0,Math.min(x0+bw,a)),ey=Math.max(y0,Math.min(y0+bh,b));
+  cx.strokeStyle=ink;cx.lineWidth=1.5*d;cx.beginPath();cx.moveTo(a,b);cx.lineTo(ex,ey);cx.stroke();
+  cx.fillStyle=bg;cx.strokeStyle=col;cx.lineWidth=2*d;cx.beginPath();cx.roundRect(x0,y0,bw,bh,8*d);cx.fill();cx.stroke();
+  cx.beginPath();cx.arc(a,b,5*d,0,7);cx.fillStyle=col;cx.fill();cx.lineWidth=2*d;cx.strokeStyle=bg;cx.stroke();
+  cx.textAlign='left';cx.textBaseline='alphabetic';cx.fillStyle=col;cx.font='800 '+(f1*d)+'px Archivo,sans-serif';cx.fillText(t1,x0+pad,y0+(sm?17:19)*d);
+  cx.fillStyle=ink;cx.font='600 '+(f2*d)+'px "Public Sans",sans-serif';cx.fillText(t2,x0+pad,y0+(sm?31:36)*d);cx.textBaseline='middle';
+  boxes.push([x0,y0,x0+bw,y0+bh])})}
+function compare(mm){const a=Math.abs(mm);
+ if(a<10){const n=Math.max(1,Math.round(a/0.76));return n===1?'About the thickness of a credit card.':'About the thickness of '+n+' credit cards stacked.'}
+ if(a<150){const n=Math.max(1,Math.round(a/8));return n===1?'About as thick as a phone.':'About as thick as '+n+' phones stacked.'}
+ if(a<2000){const n=Math.round(a/150*2)/2;return n<=1?'About the height of a curb.':'About '+n+' times the height of a curb.'}
+ return 'More than the height of a doorway.'}
+function card(){
+ const ids=['where','big','inch','scale','what','storytext','fault','note','coord'],st=STORIES.find(q=>q.id===story);
+ if(!sel){ids.forEach(k=>$(k).textContent='');$('interp').hidden=$('tools').hidden=true;$('where').textContent='Pick a spot';$('scale').textContent='Tap the map, find a place, or follow a story to see how the ground there has moved since '+fmtD(meta.dates[0],{month:'long',year:'numeric'})+'.';$('big').className='big';drawSpark(null);peek();return}
+ const fi=+tr.value,nm=sel.name||'The spot you picked',y0=meta.dates[0].slice(0,4);
+ $('where').textContent=(sel.k==='venue'?'Ground at '+(/^UCLA/.test(nm)?'':'the ')+nm:nm)+(sel.d>60?' · nearest measured ground, about '+(Math.round(sel.d/10)*10)+' m away':'');
+ $('storytext').textContent=st?st.d:'';
+ const nf=nearestFault(sel),km=nf&&(nf.km<0.5?'less than half a km':'about '+(nf.km<10?nf.km.toFixed(1):Math.round(nf.km))+' km');
+ $('fault').textContent=!nf?'':'Nearest fault: the '+nf.f.n.replace(' (buried)','')+', '+km+' away'+(nf.f.buried?', buried deep underground (dotted line).':' (red line).');
+ if(!valid(sel.x,sel.y)){$('big').textContent='No data';$('big').className='big';['inch','note'].forEach(k=>$(k).textContent='');$('coord').textContent=fmtLL(sel.x,sel.y)+' · no measurement';
+  $('scale').textContent='The radar could not measure this spot. Water, steep slopes, thick plants, new construction and landslides can all cause this.';showParts();drawSpark(null);peek();return}
+ const v=atF(cur(fi)||raw[N-1],sel.x,sel.y),flat=Math.abs(v)<SAME,cls=flat?'':v<0?'sink':'rise',span='from '+fmtDay(meta.dates[0])+' to '+fmtDay(meta.dates[fi])+(smoothOn?' ('+smLabel+')':'');
+ $('big').textContent=flat?'No clear change':fmtCm(v)+(v<0?' away from the satellite':' toward the satellite');$('big').className='big '+cls;
+ $('inch').textContent=(flat?'Less than '+fmtCm(SAME)+' toward or away from the satellite, too small for this draft data to tell apart from zero, ':'About '+fmtIn(v)+' along the satellite’s line of sight, ')+span+'.';
+ $('scale').textContent=flat?'':compare(v);
+ $('what').textContent=flat?'':v<0?'In the LA basin most ground motion is up and down, so moving away from the satellite most likely means this ground sank.':'In the LA basin most ground motion is up and down, so moving toward the satellite most likely means this ground rose.';
+ $('coord').textContent=fmtLL(sel.x,sel.y)+' · '+(v>0?'+':v<0?'−':'')+Math.abs(v)+' mm line of sight on '+fmtDay(meta.dates[fi])+(smoothOn?' ('+smLabel+')':'');
+ const r=full?rate(sel.x,sel.y):null,fill=FILLS.some(([a,b])=>Math.hypot(a-sel.x,b-sel.y)<12);
+ $('note').textContent=r!==null&&Math.abs(r)>30?'Motion this fast usually comes from people rather than natural geology.'+(fill?' This spot appears to be a closed landfill (still to be checked), where settling waste is the likely cause.':''):'';
+ showParts();drawSpark(full?sel:null);peek()}
+function peek(){const b=$('peek');b.hidden=!sel;if(!sel)return;$('pkw').textContent=$('where').textContent.replace(/ · nearest measured.*/,'');$('pkv').textContent=$('big').textContent.replace(' from the satellite',' from satellite').replace(' toward the satellite',' toward satellite');$('pkv').className=$('big').className.replace('big','').trim()}
+function showParts(){$('interp').hidden=!['what','storytext','fault','note'].some(k=>$(k).textContent);$('tools').hidden=!sel||!full||!valid(sel.x,sel.y);$('link').hidden=embedded}
+/* A tap is named after the nearest place within 2.5 km. */
+function nearName(x,y){let b=null;[...CITIES,...MORE,...PLACES].forEach(([n,a,c])=>{const dd=Math.hypot(a-x,c-y);if(!b||dd<b.d)b={n,d:dd}});return b&&b.d*meta.pixel_m<=2500?'Near '+b.n:''}
+
+/* One spot's record: as measured (rv) and with the display smoothing (sv), mm; null = no measurement. */
+function series(x,y){const rv=meta.dates.map((_,i)=>atF(raw[i],x,y)),sv=rv.map((v,i)=>{if(v===null)return null;let s=0,c=0;for(let j=WIN[i][0];j<=WIN[i][1];j++)if(rv[j]!==null){s+=rv[j];c++}return s/c});return{rv,sv}}
+const ss=$('sparksvg');
+function drawSpark(p){
+ $('spark').style.display=p&&full?'':'none';const W=ss.clientWidth,H=ss.clientHeight;if(!W||!p||!full){ss.innerHTML='';return}
+ const day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),t0=day(meta.dates[0]),t1=day(meta.dates[N-1]),T=meta.dates.map(d=>(day(d)-t0)/(t1-t0));
+ const{rv,sv}=series(p.x,p.y);
+ const vals=rv.filter(q=>q!==null);if(!vals.length){ss.innerHTML='';return}
+ const lo=Math.min(...vals,-SAME),hi=Math.max(...vals,SAME),pad=(hi-lo)*.08,a=lo-pad,b=hi+pad,L=40,Rm=10,Tp=16,B=20;
+ const X=t=>L+t*(W-L-Rm),Y=v=>Tp+(b-v)/(b-a)*(H-Tp-B),pl=vs=>vs.map((v,j)=>v===null?null:X(T[j]).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean).join(' ');
+ const span=(b-a)/10,step=[1,2,5,10,20,50,100].find(s=>s>=span/3)||100,ticks=[];for(let v=Math.ceil(a/10/step)*step;v<=b/10;v+=step)ticks.push(v);
+ const ys=+meta.dates[0].slice(0,4),ye=+meta.dates[N-1].slice(0,4),yt=[];for(let y=ys+1;y<=ye;y+=2)yt.push(y);
+ const fi=+tr.value,cv0=smoothOn?sv[fi]:rv[fi],last=sv[N-1],col=last<0?'var(--sink)':'var(--rise)',txt='font-size="12" fill="var(--soft)"';
+ ss.innerHTML='<rect x="'+L+'" y="'+Y(SAME)+'" width="'+(W-L-Rm)+'" height="'+(Y(-SAME)-Y(SAME))+'" fill="var(--line)" opacity=".55"/>'+
+  ticks.map(v=>'<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(v*10)+'" y2="'+Y(v*10)+'" stroke="var(--line)" stroke-width="'+(v===0?1.5:.7)+'"/><text x="'+(L-6)+'" y="'+(Y(v*10)+4)+'" text-anchor="end" '+txt+'>'+(v>0?'+':v<0?'−':'')+Math.abs(v)+'</text>').join('')+
+  yt.map(y=>{const t=(new Date(y,0,1)-t0)/(t1-t0);return t<0||t>1?'':'<text x="'+X(t)+'" y="'+(H-4)+'" text-anchor="middle" '+txt+'>'+y+'</text>'}).join('')+
+  '<polyline points="'+pl(rv)+'" fill="none" stroke="var(--soft)" stroke-opacity=".7" stroke-width="1"/>'+
+  '<polyline points="'+pl(sv)+'" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/>'+
+  '<line x1="'+X(T[fi])+'" x2="'+X(T[fi])+'" y1="'+(Tp-4)+'" y2="'+(H-B)+'" stroke="var(--ink)" stroke-width="1.2"/>'+
+  (cv0===null?'':'<circle cx="'+X(T[fi])+'" cy="'+Y(cv0)+'" r="4.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>')+
+  '<text x="'+Math.min(Math.max(X(T[fi]),L+40),W-Rm-40)+'" y="'+(Tp-6)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">'+fmtD(meta.dates[fi])+'</text>';
+ ss.setAttribute('aria-label','Chart of this spot on every date. Left and right arrows change the date; latest '+smLabel+': '+(last<0?'−':'+')+fmtCm(last)+'.');
+ ss.setAttribute('aria-valuemin',0);ss.setAttribute('aria-valuemax',N-1);ss.setAttribute('aria-valuenow',fi);
+ ss.setAttribute('aria-valuetext',fmtDay(meta.dates[fi])+': '+(cv0===null?'no measurement':(cv0<0?'−':'+')+fmtCm(cv0)+(smoothOn?' ('+smLabel+')':'')))}
+/* The chart drives the map: click or drag on it to show that date. */
+function chartDate(e){const r=ss.getBoundingClientRect(),day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),t0=day(meta.dates[0]),t1=day(meta.dates[N-1]);
+ const t=(e.clientX-r.left-40)/(r.width-50)*(t1-t0)+t0;let best=0;meta.dates.forEach((d,i)=>{if(Math.abs(day(d)-t)<Math.abs(day(meta.dates[best])-t))best=i});
+ if(+tr.value!==best){intro=false;stop();tr.value=best;draw()}}
+ss.addEventListener('pointerdown',e=>{if(!full)return;ss.setPointerCapture(e.pointerId);chartDate(e)});
+ss.addEventListener('pointermove',e=>{if(full&&e.buttons)chartDate(e)});
+/* Keyboard on the chart: arrows step one date, Page Up/Down a year, Home/End the ends; the map follows. */
+ss.addEventListener('keydown',e=>{if(!full)return;const yr=Math.max(1,Math.round(N/((dayN(meta.dates[N-1])-dayN(meta.dates[0]))/365.25))),d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-yr,PageUp:yr,Home:-N,End:N}[e.key];
+ if(d===undefined)return;e.preventDefault();intro=false;stop();tr.value=Math.min(N-1,Math.max(0,+tr.value+d));draw()});
+
+function mark(storyId,venueBtn){story=storyId||'';document.querySelectorAll('.story').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===storyId)));document.querySelectorAll('#venues button').forEach(b=>b.setAttribute('aria-pressed',String(b===venueBtn)))}
+function stop(){if(timer){clearInterval(timer);timer=0}$('play').innerHTML='&#9654;';$('play').setAttribute('aria-label','Play')}
+$('smooth').addEventListener('change',async e=>{smoothOn=e.target.checked;if(smoothOn)await ensureFull();draw()});
+async function play(from0){intro=false;stop();await ensureFull();if(from0||+tr.value>=N-1)tr.value=0;draw();
+ $('play').innerHTML='&#10074;&#10074;';$('play').setAttribute('aria-label','Pause');
+ const step=Math.max(1,Math.round(N/250)),ms=N<=125?160:80;   /* a full play takes about 20 s, however many dates */
+ timer=setInterval(()=>{const n=Math.min(N-1,+tr.value+step);if(+tr.value>=N-1){stop();return}tr.value=n;draw()},ms)}
+async function choose(p,venueBtn){intro=false;stop();const s=snap(p.x,p.y);sel={x:s.x,y:s.y,d:s.d,name:p.n,k:p.k};mark('',venueBtn||null);draw();await ensureFull();draw()}
+async function openStory(id){intro=false;const s=STORIES.find(q=>q.id===id);stop();sel={x:s.at[0],y:s.at[1],d:0,name:s.n,k:'story'};mark(id,null);draw();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){await ensureFull();tr.value=N-1;draw()}else play(true)}
+
+tr.addEventListener('input',async()=>{intro=false;if(!full){const v=+tr.value;tr.value=N-1;await ensureFull();tr.value=v}draw()});
+$('play').addEventListener('click',()=>timer?stop():play(false));
+$('peek').addEventListener('click',()=>{const c=document.querySelector('.card');c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});const sv=$('sparksvg');if(sv&&!$('spark').hidden)setTimeout(()=>sv.focus({preventScroll:true}),400)});
+cv.addEventListener('click',async e=>{if(!meta)return;if(dragged){dragged=false;return}intro=false;const r=cv.getBoundingClientRect(),[x,y]=p2g(e.clientX,e.clientY),dd=cv.width/r.width;
+ const near=LABELS.find(p=>{const[a,b]=toPx(p.x,p.y);return Math.hypot(a/dd-(e.clientX-r.left),b/dd-(e.clientY-r.top))<16});
+ if(near){choose(near,near.k==='venue'?[...document.querySelectorAll('#venues button')][VENUES.findIndex(v=>v[0]===near.n)]:null);return}
+ stop();const s=snap(x,y);sel={x:s.x,y:s.y,d:s.d,name:nearName(x,y),k:'spot'};mark('',null);draw();await ensureFull();draw()});
+$('find').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim().toLowerCase();
+ const p=FIND.find(p=>p.n.toLowerCase()===q)||FIND.find(p=>q&&p.n.toLowerCase().includes(q));
+ if(!p){$('findmsg').textContent=q?'Not on our list yet. Try a city or neighborhood such as Compton or Pasadena.':'Type a place name first.';return}
+ $('findmsg').textContent='';choose(p,p.k==='venue'?[...document.querySelectorAll('#venues button')][VENUES.findIndex(v=>v[0]===p.n)]:null)});
+$('q').addEventListener('input',()=>{$('findmsg').textContent=''});
+/* Zoom: buttons, pinch, or Ctrl/⌘ + scroll (plain scrolling still scrolls the page). Drag moves the map when zoomed in. */
+$('zin').addEventListener('click',()=>zoomAt(2));$('zout').addEventListener('click',()=>zoomAt(.5));$('zreset').addEventListener('click',()=>{view={s:1,x:0,y:0};clampView();draw()});
+cv.addEventListener('wheel',e=>{if(!meta||!(e.ctrlKey||e.metaKey))return;e.preventDefault();const[gx,gy]=p2g(e.clientX,e.clientY);zoomAt(Math.exp(-e.deltaY*.01),gx,gy)},{passive:false});
+const ptr=new Map();let pinch=null,down=null;
+cv.addEventListener('pointerdown',e=>{if(!meta)return;ptr.set(e.pointerId,[e.clientX,e.clientY]);down={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};
+ if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s}}if(view.s>1||ptr.size===2)cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2&&pinch){const[a,b]=[...ptr.values()],[gx,gy]=p2g((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d/view.s,gx,gy);down.moved=true;return}
+ if(view.s>1&&down){const r=cv.getBoundingClientRect(),dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>5)down.moved=true;
+  if(down.moved){view.x=down.vx-dx/r.width*vw();view.y=down.vy-dy/r.height*vh();clampView();draw()}}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(down&&down.moved)dragged=true;if(!ptr.size)down=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+/* Keyboard: with the map focused, arrows move the chosen spot one pixel (Shift: ten); + and − zoom; 0 shows the whole map. */
+cv.addEventListener('keydown',e=>{if(!meta)return;const k=e.key,st=e.shiftKey?10:1,dir={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];
+ if(dir){e.preventDefault();intro=false;stop();const b=sel||{x:view.x+vw()/2,y:view.y+vh()/2};
+  const x=Math.min(meta.width-.5,Math.max(.5,Math.floor(b.x)+.5+dir[0])),y=Math.min(meta.height-.5,Math.max(.5,Math.floor(b.y)+.5+dir[1]));
+  sel={x,y,d:0,name:nearName(x,y),k:'spot'};mark('',null);follow(x,y);draw();ensureFull().then(draw)}
+ else if(k==='+'||k==='='){e.preventDefault();zoomAt(2,sel?sel.x:undefined,sel?sel.y:undefined)}else if(k==='-'||k==='_'){e.preventDefault();zoomAt(.5,sel?sel.x:undefined,sel?sel.y:undefined)}else if(k==='0'){view={s:1,x:0,y:0};clampView();draw()}});
+
+/* Download the chosen spot's record, with what it is and how it was made. */
+$('csv').addEventListener('click',()=>{if(!sel||!full)return;const c=Math.floor(sel.x),r=Math.floor(sel.y),[la,lo]=g2ll(c+.5,r+.5),{rv,sv}=series(c,r),f=v=>v===null?'':(Math.round(v*10)/10);
+ const L=['# '+(meta.name||'Ground motion time series'),'# Source: '+(meta.credit||'not stated'),'# Location: '+la.toFixed(5)+', '+lo.toFixed(5)+' (WGS84, pixel center; grid row '+r+', column '+c+'; pixel about '+Math.round(meta.pixel_m)+' m)',
+  '# displacement_mm: line-of-sight displacement as exported, '+(meta.sign||'positive = toward the satellite')+', relative to the first date ('+meta.dates[0]+') and the reference point ('+(meta.ref.name||'reference pixel')+', grid row '+meta.ref.r+', column '+meta.ref.c+')',
+  '# smoothed_mm: the page’s display smoothing ('+smLabel+'), not part of the data','# Corrections: '+(meta.corrections||'not stated'),'# Empty value = no measurement on that date','date,displacement_mm,smoothed_mm',
+  ...meta.dates.map((d,i)=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+','+f(rv[i])+','+f(sv[i]))];
+ const name='ground-motion_'+DS+'_'+la.toFixed(4)+'_'+lo.toFixed(4)+'.csv',text=L.join('\n')+'\n';
+ if(dl){dl.save({filename:name,data:text}).catch(e=>{if(e&&e.code!=='declined'){$('csv').textContent=e.code==='rate_limited'?'Try again in a moment':'Download not available here';setTimeout(()=>{$('csv').textContent='Download this spot (CSV)'},2500)}});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+/* Inside the claude.ai viewer, files are saved through its downloads capability; elsewhere a normal download link is used. */
+let dl=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(n=>{dl=n}).catch(()=>{});
+/* Inside an embedding viewer the page's own address cannot be shared, so the link button is only offered when the page is opened on its own. */
+const embedded=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+/* The address keeps the view (date, spot, zoom, smoothing), so a link shows someone else exactly what you see. */
+let stT=0,restoring=true;
+function saveState(){if(restoring||!meta)return;clearTimeout(stT);stT=setTimeout(()=>{const p=new URLSearchParams();if(+tr.value!==N-1)p.set('date',meta.dates[+tr.value]);
+ if(sel){const[la,lo]=g2ll(sel.x,sel.y);p.set('at',la.toFixed(5)+','+lo.toFixed(5))}if(!smoothOn)p.set('smooth','0');
+ if(view.s>1){const[la,lo]=g2ll(view.x+vw()/2,view.y+vh()/2);p.set('view',view.s.toFixed(2)+','+la.toFixed(5)+','+lo.toFixed(5))}
+ const h=p.toString();history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''))},400)}
+async function restore(){const p=new URLSearchParams(location.hash.slice(1));let act=false;
+ if(p.get('smooth')==='0'){smoothOn=false;$('smooth').checked=false}
+ const v=(p.get('view')||'').split(',').map(Number);if(v.length===3&&v.every(isFinite)){const[x,y]=ll2g(v[1],v[2]);view.s=v[0];clampView();view.x=x-vw()/2;view.y=y-vh()/2;clampView()}
+ const d=p.get('date');if(d&&meta.dates.includes(d)){act=true;await ensureFull();tr.value=meta.dates.indexOf(d)}
+ const at=(p.get('at')||'').split(',').map(Number);if(at.length===2&&at.every(isFinite)){const[x,y]=ll2g(at[0],at[1]);if(inGrid(x,y)){act=true;sel={x,y,d:0,name:nearName(x,y),k:'spot'};ensureFull().then(draw)}}
+ if(act)intro=false;restoring=false;draw()}
+$('link').addEventListener('click',async()=>{saveState();await new Promise(r=>setTimeout(r,450));try{await navigator.clipboard.writeText(location.href);$('link').textContent='Link copied'}catch(e){$('link').textContent='Copy the address bar'}setTimeout(()=>{$('link').textContent='Copy link to this view'},2000)});
+new ResizeObserver(()=>size()).observe(cv);
+new ResizeObserver(()=>{if(meta)card()}).observe(ss);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+start().catch(e=>{$('loading').textContent='Could not load the satellite data. '+(e&&/dataset|meta\.json|EPSG|millimeters/.test(e.message)?e.message:'Please reload the page.');console.error(e)});
+}
+</script>
+</body>
+</html>
