@@ -412,7 +412,7 @@
     33.78999,
     -117.94497
    ],
-   "d": "Beneath Orange County’s flatlands, layers of sand and gravel hold groundwater. Pumping squeezes them and the ground can sink a little; wet winters refill them and it can rise again, so the ground may go up and down with the seasons. The chart shows what this dataset measured here."
+   "d": "Beneath Orange County’s flatlands, layers of sand and gravel hold groundwater. Pumping squeezes them and the ground can sink a little; wet winters refill them and it can rise again, so the ground may go up and down with the seasons."
   },
   {
    "id": "oil",
@@ -422,7 +422,7 @@
     33.78001,
     -118.26226
    ],
-   "d": "Pumping oil from under Wilmington and Long Beach in the mid-1900s made the ground sink by up to about 9 meters. Pumping water back underground stopped it. The chart shows what this dataset measured here since then."
+   "d": "Pumping oil from under Wilmington and Long Beach in the mid-1900s made the ground sink by up to about 9 meters. Pumping water back underground stopped it."
   },
   {
    "id": "faults",
@@ -432,7 +432,7 @@
     33.80442,
     -118.16785
    ],
-   "d": "Active faults cross the basin. The Newport-Inglewood fault passes the Inglewood stadium on its way to Long Beach, where it caused the 1933 earthquake; Signal Hill was pushed up along it. The Santa Monica, Hollywood and Raymond faults run along the foot of the hills near UCLA and the Rose Bowl, and the Puente Hills fault lies buried deep under downtown. Faults usually move too slowly for a map like this to show. Red lines are faults mapped by the USGS; dotted means buried."
+   "d": "Active faults cross the basin. The Newport-Inglewood fault passes the Inglewood stadium on its way to Long Beach, where it caused the 1933 earthquake; Signal Hill was pushed up along it. The Santa Monica, Hollywood and Raymond faults run along the foot of the hills near UCLA and the Rose Bowl, and the Puente Hills fault lies buried deep under downtown. Faults usually move too slowly for a map like this to show."
   }
  ],
  "more_venues": [

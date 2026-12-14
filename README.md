@@ -1,16 +1,17 @@
 # The ground under the Games
 
-A draft web map of how the ground of the Los Angeles basin has moved toward or away from a radar satellite since July 2016. Pick a date to see the whole area, or tap any spot to see its full record.
+A draft web map of where the ground of the Los Angeles basin has been slowly sinking and rising since July 2016, measured by a radar satellite. Search a neighborhood or 2028 Games venue, press play to watch the ground move, and open the explanations only if you want the science behind it.
 
 **Live page:** https://abijahsimon.github.io/la-ground-motion/
 
-This is a draft prototype. The data are provisional, and the captions, stories and place positions have not yet been checked by a scientist. It is not a safety rating for any building or site.
+This is a draft prototype. The data are provisional, and the captions, interpretations and place positions have not yet been checked by a scientist. It is not a safety rating for any building or site.
 
 ## What it shows
 
 - **Map:** cumulative change in distance along the satellite's line of sight for each date, relative to the first date (19 Jul 2016) and a reference point (GPS station CIT1, Caltech, Pasadena).
 - **Point record:** the full time series at any spot, with a CSV download.
-- **Context:** freeways, faults, 2028 Games venues and three short stories (groundwater, oil, faults).
+- **Context:** freeways, 2028 Games venues, and (in Settings) fault lines and the reference point; short explanations of why the ground moves (groundwater, oil, faults).
+- **Three levels of detail:** plain findings first (“likely sinking / likely rising”); what it means one click away; exact line-of-sight values, methods and downloads collapsed underneath.
 
 ## Data and credits
 
