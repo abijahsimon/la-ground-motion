@@ -9,9 +9,9 @@ This is a draft prototype. The data are provisional, and the captions, interpret
 ## What it shows
 
 - **Map:** cumulative change in distance along the satellite's line of sight for each date, relative to the first date (19 Jul 2016) and a reference point (GPS station CIT1, Caltech, Pasadena).
-- **Point record:** the full time series at any spot, with a CSV download.
+- **Point record:** every satellite pass at any spot (416 dates), shown as dots so gaps in the record are visible, with the 5-month average as a line and a CSV download.
 - **Context:** freeways, 2028 Games venues, and (in Settings) fault lines and the reference point; short explanations of why the ground moves (groundwater, oil, faults).
-- **Three levels of detail:** plain findings first (“likely sinking / likely rising”); what it means one click away; exact line-of-sight values, methods and downloads collapsed underneath.
+- **Three levels of detail:** plain findings first (“sinking / rising”); what it means one click away; exact line-of-sight values, methods and downloads collapsed underneath.
 
 ## Data and credits
 
@@ -24,7 +24,8 @@ This is a draft prototype. The data are provisional, and the captions, interpret
 
 ```
 index.html        the whole page (no build step, no dependencies)
-data/la/          the dataset: meta.json, one PNG per date, hillshade
+data/la/          the dataset: meta.json, one PNG per map date, hillshade,
+                  series/ (every date, in tiles, for the point chart)
 data/site/la.json places, venues, stories (lat/lon)
 data/layers/      faults and freeways (lon/lat)
 tools/            Python scripts that prepared the data (MintPy environment)

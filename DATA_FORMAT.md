@@ -12,6 +12,7 @@ How a dataset is laid out so the page (`index.html`) can show it. Any MintPy tim
       meta.json         description of the dataset (below)
       d00.png … dNN.png one image per date, in date order
       shade.png         optional grey hillshade, same grid
+      series/tYY_XX.png optional: every date in the source file, in tiles, for the point chart (below)
     site/la.json        places, venues, stories, example notes (lat/lon); shared by all datasets
     layers/faults.json  fault lines (lon/lat); shared
     layers/roads.json   freeways (lon/lat); shared
@@ -25,6 +26,20 @@ How a dataset is laid out so the page (`index.html`) can show it. Any MintPy tim
 - Each pixel holds displacement in **millimeters** as a 16-bit value: `u = R*256 + G`, `value = u − 32768`. `u = 0` means no data.
 - Values are **line-of-sight** displacement, positive toward the satellite, relative to the **first date** and the **reference pixel**. The exporter does this with `ts − ts[0]` on MintPy's referenced series.
 - File names: `d` + the date index, zero-padded to at least two digits (`d00`, `d01`, …, `d125`).
+
+## Full record for the chart (`series/`)
+
+The map images may hold only some dates (`--every-months`). The chart's dots need every pass, so gaps in the record show. `tools/export_series.py` adds them after `export_web.py`:
+
+```bash
+micromamba run -n mintpy python -I tools/export_series.py MINTPY_DIR data/<name>
+```
+
+- One PNG per 16 × 16 block of map pixels: `series/tYY_XX.png` (tile row, tile column). Blocks with no valid pixel are left out.
+- Width = number of dates (one column per date, in order). Height = 256 (row `k` = map pixel at row `YY*16 + k // 16`, column `XX*16 + k % 16`).
+- Same value encoding as the date images: `R*256 + G − 32768` mm, `0` = no data. Same looks, mask and first-date reference as the map.
+- `meta.json` gets `"series": {"dates": […], "tile": 16, "path": "series/t{ty}_{tx}.png"}`. The page fetches one tile when a spot is picked.
+- The tool writes `meta.json` only if every map date equals its `dNN.png` exactly. Without `series`, the chart shows dots for the map dates only.
 
 ## `meta.json`
 
@@ -48,6 +63,7 @@ The page checks these fields and refuses to draw, with a message naming the prob
 | `display` | | `{"range_mm", "noise_mm", "smooth_window_days"}`: color limit, the "no clear change" level, and the smoothing window (full width, in days, centered on each date). If missing, the page picks the color limit from the data and uses 20 mm and 150 days. The window is in days, so it means the same for monthly or 6-day data. |
 | `checks` | | test pixels `{"r", "c", "v": [values for every date]}`; the page confirms it decodes them exactly |
 | `source` | | `{"file", "processor", "looks", "mask", "dates_in_file", …}`, shown under "About this data" |
+| `series` | | `{"dates", "tile", "path"}`: every date in the source file, for the chart's dots (see above) |
 
 ## Size limits
 

@@ -11,7 +11,7 @@
 /* VOICE everyday science: calm, clear, a little wonder
    IDEA one map you search, then read, then (only if curious) dig into
    LEVELS 1 discovery: visible by default · 2 understanding: one click ("What does this mean?", map help, "How do we know?") · 3 technical: collapsed ("Technical details", Settings, "Data and methodology")
-   COLOUR neutral interface; color is kept for the data: brown = likely sinking, teal-green = likely rising, the same on map, legend, chart and summary
+   COLOUR neutral interface; color is kept for the data: brown = sinking, teal-green = rising, the same on map, legend, chart and summary
    TYPE Archivo 800 display + Public Sans text
    LAYOUT laptop: title; search and venues over the map; timeline under it; location summary on the right; two closed sections below. Phone: same order, summary straight after the timeline */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101413);--ink:light-dark(#16201e,#e6ecea);--soft:light-dark(#56635f,#a3b3ae);--line:light-dark(#d6dedb,#2b3533);--panel:light-dark(#f3f6f5,#171e1d);--sea:light-dark(#c7d5db,#1b2830);--mid:light-dark(#f1eee6,#2c302e);--sink:light-dark(#8c510a,#e3a54c);--rise:light-dark(#01665e,#41c4b2);--focus:light-dark(#0f3b3a,#86e3d6);--warn:light-dark(#8a4b00,#f0b25a);--fault:light-dark(#b0204a,#ff7a9c);--pad:max(4vw,16px)}
@@ -202,10 +202,10 @@ footer p+p{margin-top:4px}
 </div>
 
 <div class="mapbox" id="mapbox">
-<canvas id="map" tabindex="0" aria-label="Map of ground movement across the Los Angeles basin on the shown date: brown is likely sinking, green likely rising. Click or tap a spot to see its history. With the map focused, arrow keys move the chosen spot; plus and minus zoom."></canvas>
+<canvas id="map" tabindex="0" aria-label="Map of ground movement across the Los Angeles basin on the shown date: brown is sinking, green rising. Click or tap a spot to see its history. With the map focused, arrow keys move the chosen spot; plus and minus zoom."></canvas>
 <div class="stamp" id="stamp"></div>
 <div class="tip" id="tip" aria-hidden="true" hidden></div>
-<button type="button" class="key" id="mapkey" aria-controls="help" aria-expanded="false" aria-label="What the colors mean"><span class="s">Likely sinking</span><span class="u">Likely rising</span><i></i><small><span id="kmin"></span><span>0</span><span id="kmax"></span></small></button>
+<button type="button" class="key" id="mapkey" aria-controls="help" aria-expanded="false" aria-label="What the colors mean"><span class="s">Sinking</span><span class="u">Rising</span><i></i><small><span id="kmin"></span><span>0</span><span id="kmax"></span></small></button>
 <div class="zoom" role="group" aria-label="Map controls"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zreset" aria-label="Show the whole basin">&#8634;</button><button type="button" class="q" id="helpbtn" aria-controls="help" aria-expanded="false" aria-label="Map help">?</button></div>
 <div class="help" id="help" role="dialog" aria-label="Map help" hidden>
 <button type="button" class="x" id="helpx" aria-label="Close help">&times;</button>
@@ -235,7 +235,6 @@ footer p+p{margin-top:4px}
 <summary>Settings</summary>
 <div class="opts">
 <label class="opt"><input type="checkbox" id="smooth" checked><span id="smlab">Smooth out air noise</span><small id="smnote"></small></label>
-<label class="opt"><input type="checkbox" id="passes"><span>Show each satellite pass on the chart</span><small>A thin gray line of the individual measurements, to see how much they scatter.</small></label>
 <label class="opt"><input type="checkbox" id="faultsw"><span>Show fault lines</span><small>Faults mapped by the USGS; dotted lines are buried deep underground.</small></label>
 <label class="opt"><input type="checkbox" id="refsw"><span>Show the reference point (▲)</span><small id="refnote"></small></label>
 </div>
@@ -274,7 +273,7 @@ footer p+p{margin-top:4px}
 </details>
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
-<p class="safe" id="safe">Satellite radar sees movement along a slanted view, so “sinking” and “rising” are likely, not certain. Each dot covers about 120 m: this shows neighborhoods, not individual buildings, and is not a safety rating. For hazards, see the <a href="https://www.conservation.ca.gov/cgs" target="_blank" rel="noopener">California Geological Survey</a>.</p>
+<p class="safe" id="safe">Satellite radar sees movement along a slanted view; “sinking” and “rising” assume the ground moves mostly up and down. Each colored square on the map covers about 120 m: this shows neighborhoods, not individual buildings, and is not a safety rating. For hazards, see the <a href="https://www.conservation.ca.gov/cgs" target="_blank" rel="noopener">California Geological Survey</a>.</p>
 </aside>
 </main>
 
@@ -362,15 +361,15 @@ function placeSite(site){const g=a=>ll2g(a[0],a[1]),row=q=>{const[x,y]=g(q.at);r
  FIND=[...VENUES.map(([n,x,y])=>({n,x,y,k:'venue',tag:'2028 venue'})),...MORE.map(([n,x,y,sp])=>({n,x,y,k:'place',tag:'2028 '+sp})),...[...CITIES,...PLACES].map(([n,x,y])=>({n,x,y,k:'place',tag:''}))]}
 /* Example notes shown on the map when the page opens, so the colors teach themselves: the measurement, and where. They go away at the first tap, play or search. */
 const noteVals=()=>NOTES.map(n=>{const s=snap(n.at[0],n.at[1]),v=atF(cur(+tr.value)||raw[N-1],s.x,s.y);return{...n,x:s.x,y:s.y,v}}).filter(n=>n.v!==null&&Math.abs(n.v)>=SAME);
-const noteHead=n=>Math.round(Math.abs(n.v)/10)+' cm · likely '+(n.v<0?'sinking':'rising');
+const noteHead=n=>Math.round(Math.abs(n.v)/10)+' cm · '+(n.v<0?'sinking':'rising');
 const noteSub=(n,sm)=>(sm?n.s:n.p.replace(/^./,c=>c.toUpperCase()))+' · since '+meta.dates[0].slice(0,4);
 const REF=meta=>({n:'Reference point',x:meta.ref.c+.5,y:meta.ref.r+.5,k:'ref'});
 
-let view={s:1,x:0,y:0},dragged=false,intro=true,smoothOn=true,showPasses=false,showFaults=false,showRef=false,meta,shade,raw,sm=new Map(),faults=null,roads=null,full=false,fullP=null,sel=null,timer=0,N=0;
+let view={s:1,x:0,y:0},dragged=false,intro=true,smoothOn=true,showFaults=false,showRef=false,meta,shade,raw,sm=new Map(),faults=null,roads=null,full=false,fullP=null,sel=null,timer=0,N=0;
 
-async function decode(url){let res;for(let tries=0;;tries++){try{res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);break}catch(e){if(tries>2)throw e;await new Promise(r=>setTimeout(r,400*(tries+1)))}}
+async function decode(url,kind='f'){let res;for(let tries=0;;tries++){try{res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);break}catch(e){if(tries>2)throw e;await new Promise(r=>setTimeout(r,400*(tries+1)))}}
  const bm=await createImageBitmap(await res.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
- const c=decode.c||(decode.c=document.createElement('canvas'));if(c.width!==bm.width||c.height!==bm.height){c.width=bm.width;c.height=bm.height}   /* one reused canvas: less memory churn on long records */
+ const c=decode['c'+kind]||(decode['c'+kind]=document.createElement('canvas'));if(c.width!==bm.width||c.height!==bm.height){c.width=bm.width;c.height=bm.height}   /* one reused canvas: less memory churn on long records */
  const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);g.drawImage(bm,0,0);bm.close();return g.getImageData(0,0,c.width,c.height).data}
 async function frame(i){const img=await decode(DIR+'d'+String(i).padStart(2,'0')+'.png'),a=new Int16Array(meta.width*meta.height);
  for(let k=0;k<a.length;k++){const u=(img[k*4]<<8)|img[k*4+1];a[k]=u===0?meta.nodata:u-32768}raw[i]=a}
@@ -429,16 +428,16 @@ function fillText(){const m=meta,inc=m.incidence_deg,refName=m.ref.name||'',when
  $('smnote').textContent='Each date shows the average of the passes within '+Math.round(SMD)+' days either side, which calms the effect of the air on the radar. Switch off to see each single pass as measured.';
  $('refnote').textContent='Every value is relative to this point'+(refName?', '+refName+',':'')+' which is treated as fixed.';
  $('helplos').textContent='The satellite looks down at a slant'+(side?' from the '+side:'')+', so it sees movement along that slanted line, not exactly up and down. Values are relative to '+lead+(refName?' and to '+refName:'')+'.';
- $('safe').firstChild.textContent='Satellite radar sees movement along a slanted view, so “sinking” and “rising” are likely, not certain. Each dot covers about '+px+' m: this shows neighborhoods, not individual buildings, and is not a safety rating. For hazards, see the ';
- $('readmap').textContent='Brown areas moved away from the satellite and green areas toward it. The satellite looks down at a slant'+(side?' from the '+side:'')+(inc?', about '+Math.round(inc)+'° from straight down,':'')+' and measures how far the ground moved along that slanted “line of sight”. Where the ground mostly moves up and down, as in most of the basin, away means sinking and toward means rising, but sideways motion shows up too. Every value is relative to the first pass ('+when+') and to a reference point'+(refName?', '+refName+',':'')+' treated as fixed. By default each date shows a '+smLabel+' around it, to calm the effect of the air. Each dot covers about '+px+' m, so the map shows neighborhoods, not single buildings.';
+ $('safe').firstChild.textContent='Satellite radar sees movement along a slanted view; “sinking” and “rising” assume the ground moves mostly up and down. Each colored square on the map covers about '+px+' m: this shows neighborhoods, not individual buildings, and is not a safety rating. For hazards, see the ';
+ $('readmap').textContent='Brown areas moved away from the satellite and green areas toward it. The satellite looks down at a slant'+(side?' from the '+side:'')+(inc?', about '+Math.round(inc)+'° from straight down,':'')+' and measures how far the ground moved along that slanted “line of sight”. Where the ground mostly moves up and down, as in most of the basin, away means sinking and toward means rising, but sideways motion shows up too. Every value is relative to the first pass ('+when+') and to a reference point'+(refName?', '+refName+',':'')+' treated as fixed. By default each date shows a '+smLabel+' around it, to calm the effect of the air. Each colored square covers about '+px+' m, so the map shows neighborhoods, not single buildings.';
  $('why').innerHTML=STORIES.map(s=>'<h4>'+esc(s.t)+'</h4><p>'+esc(s.d)+'</p>').join('');
- $('limits').innerHTML=['It shows movement along the satellite’s slanted view; “sinking” and “rising” are the likely meaning, not a direct measurement of up and down.','It shows neighborhoods (about '+px+' m per dot), not individual buildings, and it is not a hazard or safety rating.','Changes smaller than about '+fmtCm(SAME)+' cannot yet be told apart from measurement noise.',...(m.caveats||[])].map(t=>'<li>'+esc(t)+'</li>').join('');
+ $('limits').innerHTML=['It shows movement along the satellite’s slanted view; “sinking” and “rising” assume mostly vertical movement; they are not a direct measurement of up and down.','It shows neighborhoods (about '+px+' m per map square), not individual buildings, and it is not a hazard or safety rating.','Changes smaller than about '+fmtCm(SAME)+' cannot yet be told apart from measurement noise.',...(m.caveats||[])].map(t=>'<li>'+esc(t)+'</li>').join('');
  $('datateaser').textContent=(m.sensor||'Satellite')+' radar data, '+fmtD(m.dates[0],{year:'numeric'})+'–'+fmtD(m.dates[N-1],{year:'numeric'})+': sources, processing choices, limitations and downloads.';
  $('credits').innerHTML=['Ground motion: '+(m.credit||m.name||'not stated'),'Fault lines: USGS Quaternary Fault and Fold Database.','Freeways: US Census Bureau TIGER/Line.','Venue positions: © OpenStreetMap contributors.'].map(t=>'<li>'+esc(t)+'</li>').join('');
  const ref=g2ll(m.ref.c+.5,m.ref.r+.5),L=[
   ['Dataset',esc((m.name||'')+(DS!=='la'?' (folder '+DS+')':''))],
   ['Satellite',esc([m.sensor,m.orbit&&m.orbit+' orbit',m.heading_deg!=null&&'heading '+m.heading_deg+'°',m.look_az_deg!=null&&'looking toward '+m.look_az_deg+'°',inc&&'incidence about '+inc+'°'].filter(Boolean).join(', ')||'not stated')],
-  ['What is measured','Change in distance along the satellite’s line of sight (cumulative displacement), in millimeters; '+esc(m.sign||'positive = toward the satellite')+'. Not a vertical measurement: “likely sinking” and “likely rising” assume mostly vertical motion.'],
+  ['What is measured','Change in distance along the satellite’s line of sight (cumulative displacement), in millimeters; '+esc(m.sign||'positive = toward the satellite')+'. Not a vertical measurement: “sinking” and “rising” assume mostly vertical motion.'],
   ['Dates',N+' dates shown'+(total!==N?' of '+total+' in the file':'')+', '+fmtDay(m.dates[0])+' to '+fmtDay(m.dates[N-1])+'.'],
   ['Reference',esc(refName||'Reference pixel')+' at '+Math.abs(ref[0]).toFixed(4)+'° '+(ref[0]<0?'S':'N')+', '+Math.abs(ref[1]).toFixed(4)+'° '+(ref[1]<0?'W':'E')+' (grid row '+m.ref.r+', column '+m.ref.c+'), and the first date, '+when+'.'],
   ['Grid',m.width+' × '+m.height+' pixels of about '+px+' m, '+(m.epsg===4326?'latitude/longitude':'UTM zone '+utm().z+(utm().s?'S':'N'))+' (EPSG:'+m.epsg+').'],
@@ -592,16 +591,16 @@ function card(){
   tech([['Location',ll+' ('+gr+')'],['Value','no measurement (masked)']]);$('chartkey').textContent='';$('tools').hidden=true;drawSpark(null);return}
  const v=atF(cur(fi)||raw[N-1],sel.x,sel.y),flat=Math.abs(v)<SAME,dir=v<0?'sinking':'rising',when='From '+fmtD(d0)+' to '+fmtD(di);
  $('big').className='big '+(flat?'flat':v<0?'sink':'rise');
- $('bigv').textContent=flat?'No clear change':fmtCm(v);$('bigl').textContent=flat?'':'likely '+dir;
+ $('bigv').textContent=flat?'No clear change':fmtCm(v);$('bigl').textContent=flat?'':dir;
  $('mean').textContent=fi===0?'This is the starting point: every value is measured from this first pass.':flat?'Any movement here is under '+fmtCm(SAME)+', too small to tell apart from measurement noise.':'The ground here appears to have '+(v<0?'sunk':'risen')+' about '+fmtIn(v)+', '+compare(v)+'.';
  $('period').textContent=(fi===0?fmtDay(d0):fmtD(d0)+' – '+fmtD(di))+far;
  $('los').textContent=flat?when+' the satellite measured '+fmtCm(v)+' of movement here, less than the '+fmtCm(SAME)+' this draft data can reliably tell apart from noise, which comes mostly from the air the radar passes through.':
-  when+' the ground here moved '+fmtCm(v)+' '+(v<0?'away from':'toward')+' the satellite. The satellite looks down at a slant, so it sees movement along that slanted line, not straight up and down. In the LA basin most ground movement is vertical, so moving '+(v<0?'away most likely means the ground sank':'toward most likely means the ground rose')+', though sideways movement can contribute.';
+  when+' the ground here moved '+fmtCm(v)+' '+(v<0?'away from':'toward')+' the satellite. The satellite looks down at a slant, so it sees movement along that slanted line, not straight up and down. In the LA basin most ground movement is vertical, so moving '+(v<0?'away usually means the ground sank':'toward usually means the ground rose')+', though sideways movement can contribute.';
  const r=full?rate(sel.x,sel.y):null,fill=FILLS.some(([a,b])=>Math.hypot(a-sel.x,b-sel.y)<12);
  $('note').textContent=r!==null&&Math.abs(r)>30?'Movement this fast usually comes from people rather than natural geology.'+(fill?' This spot appears to be a closed landfill (still to be checked), where settling waste is the likely cause.':''):'';
  $('edge').textContent=smoothOn&&(fi>REL||fi<REL0)?'This date is near '+(fi>REL?'the end':'the start')+' of the record, so its '+smLabel+' uses fewer passes and is less certain (dashed on the chart).':'';
  tech([['Measured',sign(v)+' mm line-of-sight displacement ('+esc(meta.sign||'positive = toward the satellite')+')'],['Date',fmtDay(di)+', '+(smoothOn?smLabel+' (passes within '+Math.round(SMD)+' days either side)':'single pass, as measured')],['Relative to',fmtDay(d0)+' and '+esc(meta.ref.name||'the reference pixel')],['Location',ll+' (pixel center, '+gr+'; about '+Math.round(meta.pixel_m)+' m)'+(sel.d>60?'; nearest measured pixel, about '+(Math.round(sel.d/10)*10)+' m from the place':'')]]);
- $('chartkey').textContent='Chart: centimeters along the line of sight, + toward and − away from the satellite. Gray band: changes under '+fmtCm(SAME)+', too small to tell apart from noise.'+(smoothOn?' Dashed: the first and last '+Math.round(SMD)+' days, averaged over fewer passes.':'')+' Turn on “Show each satellite pass” in Settings to add every measurement.';
+ $('chartkey').textContent='Chart: centimeters along the line of sight, + toward and − away from the satellite. Gray band: changes under '+fmtCm(SAME)+', too small to tell apart from noise.'+(smoothOn?' Dashed: the first and last '+Math.round(SMD)+' days, averaged over fewer passes.':'')+' Each dot is one satellite pass; gaps between dots are times with no measurement.'+(smoothOn?' Line: the '+smLabel+' shown on the map.':'');
  $('tools').hidden=!full;$('link').hidden=embedded;
  drawSpark(full?sel:null)}
 function tech(rows){$('tech').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')}
@@ -612,15 +611,24 @@ function nearName(x,y){let b=null;[...CITIES,...MORE,...PLACES].forEach(([n,a,c]
 
 /* One spot's record: as measured (rv) and with the display smoothing (sv), mm; null = no measurement. */
 function series(x,y){const rv=meta.dates.map((_,i)=>atF(raw[i],x,y)),sv=rv.map((v,i)=>{if(v===null)return null;let s=0,c=0;for(let j=WIN[i][0];j<=WIN[i][1];j++)if(rv[j]!==null){s+=rv[j];c++}return s/c});return{rv,sv}}
+/* Every pass at one spot, for the chart's dots. meta.series holds all dates in the source file, cut into small tiles
+   (tools/export_series.py) so a pick fetches one tile, not the whole record. Without it, the dots fall back to the map dates. */
+const tiles=new Map();let pts=null,ptsKey='';
+const passKey=p=>Math.floor(p.x)+','+Math.floor(p.y);
+function wantPasses(p){const s=meta.series,k=passKey(p);if(!s||ptsKey===k)return;ptsKey=k;pts=null;
+ const c=Math.floor(p.x),r=Math.floor(p.y),T=s.tile,ty=Math.floor(r/T),tx=Math.floor(c/T),tk=ty+'_'+tx,row=(r%T)*T+(c%T),nd=s.dates.length;
+ let tp=tiles.get(tk);if(!tp){tp=decode(DIR+s.path.replace('{ty}',String(ty).padStart(2,'0')).replace('{tx}',String(tx).padStart(2,'0')),'s');tiles.set(tk,tp);if(tiles.size>16)tiles.delete(tiles.keys().next().value)}
+ tp.then(img=>{if(ptsKey!==k)return;const v=[];for(let j=0;j<nd;j++){const o=(row*nd+j)*4,u=(img[o]<<8)|img[o+1];v.push(u===0?null:u-32768)}pts={k,dates:s.dates,v};draw()}).catch(()=>{tiles.delete(tk)})}
 const ss=$('sparksvg');
 let spk=null;
 function drawSpark(p){
  $('spark').hidden=!(p&&full);const W=ss.clientWidth,H=ss.clientHeight;spk=null;if(!W||!p||!full){ss.innerHTML='';return}
- const day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),t0=day(meta.dates[0]),t1=day(meta.dates[N-1]),T=meta.dates.map(d=>(day(d)-t0)/(t1-t0));
- const{rv,sv}=series(p.x,p.y),main=smoothOn?sv:rv,thin=smoothOn&&showPasses;
- const vals=(thin||!smoothOn?rv:sv).filter(q=>q!==null);if(!vals.length){ss.innerHTML='';return}
+ const day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),{rv,sv}=series(p.x,p.y),main=smoothOn?sv:rv;
+ wantPasses(p);const own=!!pts&&pts.k===passKey(p),pd=own?pts.dates:meta.dates,pv=own?pts.v:rv;
+ const t0=day(meta.dates[0]),t1=Math.max(day(meta.dates[N-1]),day(pd[pd.length-1])),T=meta.dates.map(d=>(day(d)-t0)/(t1-t0)),PT=pd.map(d=>(day(d)-t0)/(t1-t0));
+ const vals=[...pv,...(smoothOn?sv:[])].filter(q=>q!==null);if(!vals.length){ss.innerHTML='';return}
  const lo=Math.min(...vals,-SAME),hi=Math.max(...vals,SAME),pad=(hi-lo)*.08,a=lo-pad,b=hi+pad,L=40,Rm=10,Tp=16,B=20;
- const X=t=>L+t*(W-L-Rm),Y=v=>Tp+(b-v)/(b-a)*(H-Tp-B);spk={X,Y,T,main,W,H,L,Rm,Tp,B};
+ const X=t=>L+t*(W-L-Rm),Y=v=>Tp+(b-v)/(b-a)*(H-Tp-B);spk={X,Y,T,main,W,H,L,Rm,Tp,B,t0,t1,PT,pv,pd};
  const pl=(vs,i0=0,i1=N-1)=>vs.map((v,j)=>v===null||j<i0||j>i1?null:X(T[j]).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean).join(' ');
  const span=(b-a)/10,step=[1,2,5,10,20,50,100].find(s=>s>=span/3)||100,ticks=[];for(let v=Math.ceil(a/10/step)*step;v<=b/10;v+=step)ticks.push(v);
  const ys=+meta.dates[0].slice(0,4),ye=+meta.dates[N-1].slice(0,4),yt=[];for(let y=ys+1;y<=ye;y+=2)yt.push(y);
@@ -631,8 +639,8 @@ function drawSpark(p){
   ticks.map(v=>'<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(v*10)+'" y2="'+Y(v*10)+'" stroke="var(--line)" stroke-width="'+(v===0?1.5:.7)+'"/><text x="'+(L-6)+'" y="'+(Y(v*10)+4)+'" text-anchor="end" '+txt+'>'+(v>0?'+':v<0?'−':'')+Math.abs(v)+'</text>').join('')+
   '<text x="'+(L-6)+'" y="'+(Tp-5)+'" text-anchor="end" font-size="11" fill="var(--soft)">cm</text>'+
   yt.map(y=>{const t=(new Date(y,0,1)-t0)/(t1-t0);return t<0||t>1?'':'<text x="'+X(t)+'" y="'+(H-4)+'" text-anchor="middle" '+txt+'>'+y+'</text>'}).join('')+
-  (thin?'<polyline points="'+pl(rv)+'" fill="none" stroke="var(--soft)" stroke-opacity=".7" stroke-width="1"/>':'')+
-  (smoothOn?line(pl(sv,0,REL0),1)+line(pl(sv,REL0,REL))+line(pl(sv,REL,N-1),1):line(pl(rv)))+
+  '<g fill="'+col+'" fill-opacity="'+(smoothOn?.5:.85)+'">'+pv.map((v,j)=>v===null?'':'<circle cx="'+X(PT[j]).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="2"/>').join('')+'</g>'+
+  (smoothOn?line(pl(sv,0,REL0),1)+line(pl(sv,REL0,REL))+line(pl(sv,REL,N-1),1):'')+
   '<line x1="'+X(T[fi])+'" x2="'+X(T[fi])+'" y1="'+(Tp-4)+'" y2="'+(H-B)+'" stroke="var(--ink)" stroke-width="1.2"/>'+
   (cv0===null?'':'<circle cx="'+X(T[fi])+'" cy="'+Y(cv0)+'" r="4.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>')+
   '<text x="'+Math.min(Math.max(X(T[fi]),L+40),W-Rm-40)+'" y="'+(Tp-6)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">'+fmtD(meta.dates[fi])+'</text>';
@@ -640,20 +648,20 @@ function drawSpark(p){
  ss.setAttribute('aria-valuemin',0);ss.setAttribute('aria-valuemax',N-1);ss.setAttribute('aria-valuenow',fi);
  ss.setAttribute('aria-valuetext',fmtDay(meta.dates[fi])+': '+(cv0===null?'no measurement':(cv0<0?'−':'+')+fmtCm(cv0)))}
 /* The chart drives the map: click or drag on it to show that date. */
-function chartDate(e){const r=ss.getBoundingClientRect(),day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),t0=day(meta.dates[0]),t1=day(meta.dates[N-1]);
+function chartDate(e){const r=ss.getBoundingClientRect(),day=d=>+new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)),t0=spk?spk.t0:day(meta.dates[0]),t1=spk?spk.t1:day(meta.dates[N-1]);
  const t=(e.clientX-r.left-40)/(r.width-50)*(t1-t0)+t0;let best=0;meta.dates.forEach((d,i)=>{if(Math.abs(day(d)-t)<Math.abs(day(meta.dates[best])-t))best=i});
  if(+tr.value!==best){intro=false;stop();tr.value=best;draw()}}
 ss.addEventListener('pointerdown',e=>{if(!full)return;ss.setPointerCapture(e.pointerId);chartDate(e)});
 ss.addEventListener('pointermove',e=>{if(full&&e.buttons)chartDate(e);else sparkHover(e)});
 ss.addEventListener('pointerleave',()=>{const g=ss.querySelector('#hov');if(g)g.remove()});
 /* Chart hover (mouse only): a dashed line and the date and value under the pointer; click still sets the map date. */
-function sparkHover(e){if(e.pointerType!=='mouse'||!spk)return;const r=ss.getBoundingClientRect(),px=e.clientX-r.left,{X,Y,T,main,W,H,L,Rm,Tp,B}=spk;
- let i=0;T.forEach((t,j)=>{if(Math.abs(X(t)-px)<Math.abs(X(T[i])-px))i=j});
- const v=main[i],x=X(T[i]);let g=ss.querySelector('#hov');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='hov';ss.appendChild(g)}
- const lab=fmtDay(meta.dates[i])+(v===null?': no data':': '+(v<0?'−':'+')+fmtCm(v)),ty=v===null?Tp+12:Math.max(Tp+12,Y(v)-10);
+function sparkHover(e){if(e.pointerType!=='mouse'||!spk)return;const r=ss.getBoundingClientRect(),px=e.clientX-r.left,{X,Y,PT,pv,pd,W,H,L,Rm,Tp,B}=spk;
+ let i=0;PT.forEach((t,j)=>{if(Math.abs(X(t)-px)<Math.abs(X(PT[i])-px))i=j});
+ const v=pv[i],x=X(PT[i]);let g=ss.querySelector('#hov');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='hov';ss.appendChild(g)}
+ const lab=fmtDay(pd[i])+(v===null?': no measurement':': '+(v<0?'−':'+')+fmtCm(v)+(smoothOn?' (one pass)':'')),ty=v===null?Tp+12:Math.max(Tp+12,Y(v)-10);
  g.innerHTML='<line x1="'+x+'" x2="'+x+'" y1="'+Tp+'" y2="'+(H-B)+'" stroke="var(--soft)" stroke-width="1" stroke-dasharray="3 3"/>'+
   (v===null?'':'<circle cx="'+x+'" cy="'+Y(v)+'" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>')+
-  '<text x="'+Math.min(Math.max(x,L+60),W-Rm-60)+'" y="'+ty+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">'+lab+'</text>'}
+  '<text x="'+Math.min(Math.max(x,L+100),W-Rm-100)+'" y="'+ty+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">'+lab+'</text>'}
 /* Keyboard on the chart: arrows step one date, Page Up/Down a year, Home/End the ends; the map follows. */
 ss.addEventListener('keydown',e=>{if(!full)return;const yr=Math.max(1,Math.round(N/((dayN(meta.dates[N-1])-dayN(meta.dates[0]))/365.25))),d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-yr,PageUp:yr,Home:-N,End:N}[e.key];
  if(d===undefined)return;e.preventDefault();intro=false;stop();tr.value=Math.min(N-1,Math.max(0,+tr.value+d));draw()});
@@ -669,7 +677,6 @@ async function play(){const restart=intro||+tr.value>=N-1-Math.max(1,Math.round(
 async function choose(p,btn){intro=false;stop();closeList();const s=snap(p.x,p.y);sel={x:s.x,y:s.y,d:s.d,name:p.n,k:p.k};mark(btn||null);draw();announce();await ensureFull();draw()}
 
 $('smooth').addEventListener('change',async e=>{smoothOn=e.target.checked;if(smoothOn)await ensureFull();draw()});
-$('passes').addEventListener('change',e=>{showPasses=e.target.checked;draw()});
 $('faultsw').addEventListener('change',e=>{showFaults=e.target.checked;draw()});
 $('refsw').addEventListener('change',e=>{showRef=e.target.checked;draw()});
 tr.addEventListener('input',async()=>{intro=false;if(!full){const v=+tr.value;tr.value=REL;await ensureFull();tr.value=v}draw()});
@@ -726,7 +733,7 @@ function hoverMap(e){if(e.buttons||!meta||!raw[N-1]){tip.hidden=true;return}
  const near=LABELS.find(p=>{const[a,b]=toPx(p.x,p.y);return Math.hypot(a/dd-px,b/dd-py)<16});cv.style.cursor=near?'pointer':'';
  const[x,y]=p2g(e.clientX,e.clientY);if(!inGrid(x,y)){tip.hidden=true;return}
  const v=atF(cur(+tr.value)||raw[N-1],x,y),flat=v!==null&&Math.abs(v)<SAME,where=near?near.n:nearName(x,y);
- tip.innerHTML='<b class="'+(v===null||flat?'':v<0?'sink':'rise')+'">'+(v===null?'No measurement here':flat?'No clear change':fmtCm(v)+' · likely '+(v<0?'sinking':'rising'))+'</b><span>'+(where?esc(where)+' · ':'')+'click for its history</span>';
+ tip.innerHTML='<b class="'+(v===null||flat?'':v<0?'sink':'rise')+'">'+(v===null?'No measurement here':flat?'No clear change':fmtCm(v)+' · '+(v<0?'sinking':'rising'))+'</b><span>'+(where?esc(where)+' · ':'')+'click for its history</span>';
  tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight,tx=px+16+w>r.width?px-16-w:px+16,ty=py+16+h>r.height?py-12-h:py+16;tip.style.transform='translate('+Math.round(tx)+'px,'+Math.round(ty)+'px)'}
 const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(down&&down.moved)dragged=true;if(!ptr.size)down=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -738,11 +745,11 @@ cv.addEventListener('keydown',e=>{if(!meta)return;const k=e.key,st=e.shiftKey?10
  else if(k==='+'||k==='='){e.preventDefault();zoomAt(2,sel?sel.x:undefined,sel?sel.y:undefined)}else if(k==='-'||k==='_'){e.preventDefault();zoomAt(.5,sel?sel.x:undefined,sel?sel.y:undefined)}else if(k==='0'){view={s:1,x:0,y:0};clampView();draw()}});
 
 /* Download the chosen spot's record, with what it is and how it was made. */
-$('csv').addEventListener('click',()=>{if(!sel||!full)return;const c=Math.floor(sel.x),r=Math.floor(sel.y),[la,lo]=g2ll(c+.5,r+.5),{rv,sv}=series(c,r),f=v=>v===null?'':(Math.round(v*10)/10);
+$('csv').addEventListener('click',()=>{if(!sel||!full)return;const c=Math.floor(sel.x),r=Math.floor(sel.y),[la,lo]=g2ll(c+.5,r+.5),{rv,sv}=series(c,r),own=!!pts&&pts.k===c+','+r,f=v=>v===null?'':(Math.round(v*10)/10);
  const L=['# '+(meta.name||'Ground motion time series'),'# Source: '+(meta.credit||'not stated'),'# Location: '+la.toFixed(5)+', '+lo.toFixed(5)+' (WGS84, pixel center; grid row '+r+', column '+c+'; pixel about '+Math.round(meta.pixel_m)+' m)',
   '# displacement_mm: line-of-sight displacement as exported, '+(meta.sign||'positive = toward the satellite')+', relative to the first date ('+meta.dates[0]+') and the reference point ('+(meta.ref.name||'reference pixel')+', grid row '+meta.ref.r+', column '+meta.ref.c+')',
-  '# smoothed_mm: the page’s display smoothing ('+smLabel+'), not part of the data','# Corrections: '+(meta.corrections||'not stated'),'# Empty value = no measurement on that date','date,displacement_mm,smoothed_mm',
-  ...meta.dates.map((d,i)=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+','+f(rv[i])+','+f(sv[i]))];
+  '# Dates: '+(own?'every pass in the source file ('+pts.dates.length+')':'the map’s dates only ('+N+'); the full record did not load'),'# smoothed_mm: the page’s display smoothing ('+smLabel+'), given only on the map’s '+N+' dates; not part of the data','# Corrections: '+(meta.corrections||'not stated'),'# Empty value = no measurement on that date','date,displacement_mm,smoothed_mm',
+  ...(own?pts.dates:meta.dates).map((d,i)=>{const m=meta.dates.indexOf(d);return d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+','+f(own?pts.v[i]:rv[i])+','+(m<0?'':f(sv[m]))})];
  const name='ground-motion_'+DS+'_'+la.toFixed(4)+'_'+lo.toFixed(4)+'.csv',text=L.join('\n')+'\n';
  if(dl){dl.save({filename:name,data:text}).catch(e=>{if(e&&e.code!=='declined'){$('csv').textContent=e.code==='rate_limited'?'Try again in a moment':'Download not available here';setTimeout(()=>{$('csv').textContent='Download this spot (CSV)'},2500)}});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
