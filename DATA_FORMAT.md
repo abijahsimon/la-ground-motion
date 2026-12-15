@@ -55,7 +55,7 @@ The page checks these fields and refuses to draw, with a message naming the prob
 | `ref` | yes | `{"r", "c", "date", "name"}`: reference pixel (row, column), reference date, and a plain name such as "GPS station CIT1 (Caltech, Pasadena)" |
 | `units` | | must be `"mm"` |
 | `name`, `credit` | | shown on the page and in downloads |
-| `sensor`, `orbit`, `heading_deg`, `look_az_deg`, `incidence_deg` | | satellite geometry; used for the "Reading the map" wording |
+| `sensor`, `orbit`, `heading_deg`, `look_az_deg`, `incidence_deg` | | satellite geometry; used for the "Reading the map" wording and the map’s radar-view compass (shown only if `look_az_deg` is set) |
 | `pixel_m` | | pixel size in meters (computed if missing) |
 | `sign` | | sign convention in words |
 | `corrections` | | corrections applied, in words, for example "ERA5 troposphere, phase ramp, DEM error" |

@@ -84,6 +84,17 @@ header{padding:clamp(20px,3.2vw,40px) 0 clamp(14px,2vw,22px)}
 .help .cl{margin:0;padding:0;list-style:none;display:grid;gap:3px}
 .help .cl b{font-weight:600}
 .help .sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+.zoom .lay{display:grid;place-items:center}.zoom .lay svg{width:20px;height:20px}
+.layers h3{margin-bottom:6px}
+.layers .bgopts{display:grid;gap:0;margin:0 0 12px;padding:0;border:0}
+.layers .bgopts label{display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer}
+.layers .bgopts small{color:var(--soft);font-size:12px}
+.layers .op{display:flex;gap:10px;align-items:center}.layers .op input{flex:1;min-width:0}
+.layers output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.layers .hint{margin-top:4px;font-size:13px;color:var(--soft)}
+.geo{position:absolute;left:10px;bottom:52px;display:flex;align-items:center;gap:5px;min-height:0;padding:3px 9px 3px 3px;border:0;border-radius:22px;background:color-mix(in srgb,var(--bg) 90%,transparent);font:600 12px/1.15 "Public Sans",sans-serif;color:var(--ink);text-align:left}
+.geo svg{width:34px;height:34px;display:block;flex:none}
+.geo small{display:block;font-weight:400;font-size:11px;color:var(--soft)}
 .tip{position:absolute;left:0;top:0;z-index:3;pointer-events:none;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;line-height:1.3;box-shadow:0 2px 8px rgb(0 0 0/.15);white-space:nowrap}
 .tip b{display:block;font:700 15px/1.2 Archivo,sans-serif}
 .tip span{color:var(--soft)}
@@ -177,6 +188,8 @@ footer p+p{margin-top:4px}
  .key{right:6px;bottom:6px;gap:2px 8px;padding:4px 7px 3px;font-size:11px}.key small{font-size:10px}
  .zoom{right:6px;top:6px}.zoom button{width:36px;min-height:36px}
  .help{right:48px;top:6px;width:calc(100% - 56px)}
+ .geo{left:6px;bottom:44px;padding:2px 7px 2px 2px;font-size:11px}.geo svg{width:28px;height:28px}.geo small{display:none}
+ .layers{padding:10px 12px}.layers .bgopts{grid-template-columns:repeat(3,auto);justify-content:start;column-gap:14px;margin-bottom:6px}.layers .bgopts small,.layers .hint{display:none}
  .ticks span:nth-child(even){visibility:hidden}
  .play{min-width:0;padding:0 16px 0 13px}
 }
@@ -206,7 +219,20 @@ footer p+p{margin-top:4px}
 <div class="stamp" id="stamp"></div>
 <div class="tip" id="tip" aria-hidden="true" hidden></div>
 <button type="button" class="key" id="mapkey" aria-controls="help" aria-expanded="false" aria-label="What the colors mean"><span class="s">Sinking</span><span class="u">Rising</span><i></i><small><span id="kmin"></span><span>0</span><span id="kmax"></span></small></button>
-<div class="zoom" role="group" aria-label="Map controls"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zreset" aria-label="Show the whole basin">&#8634;</button><button type="button" class="q" id="helpbtn" aria-controls="help" aria-expanded="false" aria-label="Map help">?</button></div>
+<div class="zoom" role="group" aria-label="Map controls"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zreset" aria-label="Show the whole basin">&#8634;</button><button type="button" class="lay" id="laybtn" aria-controls="layers" aria-expanded="false" aria-label="Background map and color strength"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="m2.5 12 9.5 5 9.5-5"/><path d="m2.5 16 9.5 5 9.5-5"/></svg></button><button type="button" class="q" id="helpbtn" aria-controls="help" aria-expanded="false" aria-label="Map help">?</button></div>
+<button type="button" class="geo" id="geo" aria-controls="help" aria-expanded="false" hidden><svg id="geosvg" viewBox="0 0 44 44" aria-hidden="true"></svg><span id="geot"></span></button>
+<div class="help layers" id="layers" role="dialog" aria-label="Background map and color strength" hidden>
+<button type="button" class="x" id="layx" aria-label="Close">&times;</button>
+<h3>Background map</h3>
+<fieldset class="bgopts"><legend class="sr">Background map</legend>
+<label><input type="radio" name="bg" value="simple" checked><span>Simple <small>relief and freeways</small></span></label>
+<label><input type="radio" name="bg" value="streets"><span>Streets <small>USGS topographic map</small></span></label>
+<label><input type="radio" name="bg" value="sat"><span>Satellite <small>aerial photos</small></span></label>
+</fieldset>
+<h3>Color strength</h3>
+<div class="op"><input type="range" id="opac" min="0" max="100" step="5" value="100" aria-label="Strength of the ground-movement colors" aria-describedby="ophint"><output id="opv" for="opac">100%</output></div>
+<p class="hint" id="ophint">Fade the colors to find your home or workplace on the map underneath. The measurements do not change.</p>
+</div>
 <div class="help" id="help" role="dialog" aria-label="Map help" hidden>
 <button type="button" class="x" id="helpx" aria-label="Close help">&times;</button>
 <h3>Reading the colors</h3>
@@ -365,7 +391,7 @@ const noteHead=n=>Math.round(Math.abs(n.v)/10)+' cm · '+(n.v<0?'sinking':'risin
 const noteSub=(n,sm)=>(sm?n.s:n.p.replace(/^./,c=>c.toUpperCase()))+' · since '+meta.dates[0].slice(0,4);
 const REF=meta=>({n:'Reference point',x:meta.ref.c+.5,y:meta.ref.r+.5,k:'ref'});
 
-let view={s:1,x:0,y:0},dragged=false,intro=true,smoothOn=true,showFaults=false,showRef=false,meta,shade,raw,sm=new Map(),faults=null,roads=null,full=false,fullP=null,sel=null,timer=0,N=0;
+let view={s:1,x:0,y:0},dragged=false,intro=true,smoothOn=true,bgMode='simple',opac=1,opTouched=false,showFaults=false,showRef=false,meta,shade,raw,sm=new Map(),faults=null,roads=null,full=false,fullP=null,sel=null,timer=0,N=0;
 
 async function decode(url,kind='f'){let res;for(let tries=0;;tries++){try{res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);break}catch(e){if(tries>2)throw e;await new Promise(r=>setTimeout(r,400*(tries+1)))}}
  const bm=await createImageBitmap(await res.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -427,7 +453,16 @@ function fillText(){const m=meta,inc=m.incidence_deg,refName=m.ref.name||'',when
  $('smlab').textContent='Smooth out air noise ('+smLabel+')';
  $('smnote').textContent='Each date shows the average of the passes within '+Math.round(SMD)+' days either side, which calms the effect of the air on the radar. Switch off to see each single pass as measured.';
  $('refnote').textContent='Every value is relative to this point'+(refName?', '+refName+',':'')+' which is treated as fixed.';
- $('helplos').textContent='The satellite looks down at a slant'+(side?' from the '+side:'')+', so it sees movement along that slanted line, not exactly up and down. Values are relative to '+lead+(refName?' and to '+refName:'')+'.';
+ $('helplos').textContent='The satellite looks down at a slant'+(side?' from the '+side:'')+', so it sees movement along that slanted line, not exactly up and down. Values are relative to '+lead+(refName?' and to '+refName:'')+'.'+(m.look_az_deg!=null?' The small compass in the lower-left corner of the map shows it: the satellite sits on the side of the dot, and the arrow points the way the radar looks'+(m.incidence_deg!=null?', tilted '+Math.round(m.incidence_deg)+'° from straight down':'')+'.':'');
+ /* Radar view icon (look direction and tilt), drawn from this dataset's own geometry, never a fixed picture. */
+ if(m.look_az_deg!=null){const az=m.look_az_deg,inc=m.incidence_deg,r=az*D2R,ux=Math.sin(r),uy=-Math.cos(r),qx=-uy,qy=ux,f=v=>v.toFixed(1);
+  const sx=22-ux*12,sy=22-uy*12,ex=22+ux*13,ey=22+uy*13,bx=ex-ux*6,by=ey-uy*6;
+  $('geosvg').innerHTML='<circle cx="22" cy="22" r="19.5" fill="none" stroke="currentColor" stroke-opacity=".22"/><text x="22" y="9.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" fill-opacity=".55">N</text>'+
+   '<line x1="'+f(sx)+'" y1="'+f(sy)+'" x2="'+f(bx)+'" y2="'+f(by)+'" stroke="currentColor" stroke-width="2"/><polygon points="'+f(ex)+','+f(ey)+' '+f(bx+qx*3.6)+','+f(by+qy*3.6)+' '+f(bx-qx*3.6)+','+f(by-qy*3.6)+'" fill="currentColor"/>'+
+   '<line x1="'+f(sx+qx*6)+'" y1="'+f(sy+qy*6)+'" x2="'+f(sx-qx*6)+'" y2="'+f(sy-qy*6)+'" stroke="currentColor" stroke-opacity=".55" stroke-width="3"/><circle cx="'+f(sx)+'" cy="'+f(sy)+'" r="3.2" fill="currentColor"/>';
+  $('geot').innerHTML='Radar looks '+COMPASS(az)+(inc!=null?'<small>tilted '+Math.round(inc)+'° from straight down</small>':'');
+  $('geo').setAttribute('aria-label','Radar view: the satellite looks toward the '+COMPASS(az)+' ('+Math.round(az)+'° from north)'+(inc!=null?', tilted '+Math.round(inc)+'° from straight down':'')+'. Opens map help.');
+  $('geo').hidden=false}
  $('safe').firstChild.textContent='Satellite radar sees movement along a slanted view; “sinking” and “rising” assume the ground moves mostly up and down. Each colored square on the map covers about '+px+' m: this shows neighborhoods, not individual buildings, and is not a safety rating. For hazards, see the ';
  $('readmap').textContent='Brown areas moved away from the satellite and green areas toward it. The satellite looks down at a slant'+(side?' from the '+side:'')+(inc?', about '+Math.round(inc)+'° from straight down,':'')+' and measures how far the ground moved along that slanted “line of sight”. Where the ground mostly moves up and down, as in most of the basin, away means sinking and toward means rising, but sideways motion shows up too. Every value is relative to the first pass ('+when+') and to a reference point'+(refName?', '+refName+',':'')+' treated as fixed. By default each date shows a '+smLabel+' around it, to calm the effect of the air. Each colored square covers about '+px+' m, so the map shows neighborhoods, not single buildings.';
  $('why').innerHTML=STORIES.map(s=>'<h4>'+esc(s.t)+'</h4><p>'+esc(s.d)+'</p>').join('');
@@ -495,19 +530,24 @@ const boxOf=(el,cr,d,m)=>{const k=el.getBoundingClientRect();return k.width?[(k.
 function draw(){
  const W=cv.width,H=cv.height;if(!W||!meta||!raw[N-1])return;
  const fi=+tr.value,f=cur(fi)||raw[N-1],gw=Math.max(60,Math.round(W/2)),gh=Math.round(gw*H/W),VW=vw(),VH=vh();
- const S=css('--sink'),M=css('--mid'),R=css('--rise'),INK=css('--ink'),BG=css('--bg'),img=new ImageData(gw,gh);
+ const S=css('--sink'),M=css('--mid'),R=css('--rise'),INK=css('--ink'),BG=css('--bg'),img=new ImageData(gw,gh),tiled=bgMode!=='simple',TM=[241,238,230];   /* over map tiles the neutral is the light one in either theme: the tiles themselves are light */
+ /* Simple background: colors blend into the gray relief (opacity fades them toward it). Streets or satellite: the colors are
+    drawn over the map tiles with the chosen opacity, and places with no measurement are left clear. */
+ if(tiled){cx.fillStyle=TILES[bgMode].sea||'rgb('+M+')';cx.fillRect(0,0,W,H);drawTiles(W,H)}
  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=view.x+(i+.5)/gw*VW,y=view.y+(j+.5)/gh*VH,cc=Math.floor(x),rr=Math.floor(y),p=(j*gw+i)*4;
-  const s=(shade?shade[(rr*meta.width+cc)*4]/255:.8),gray=M.map(q=>q*(0.55+0.45*s)),v=atF(f,x,y);let c;
-  if(v===null)c=gray.map(q=>q*0.92);else{const k=Math.min(1,Math.abs(v)/RANGE)**0.7*0.92,e=v<0?S:R;c=[0,1,2].map(n=>gray[n]+(e[n]-gray[n])*k)}
-  img.data[p]=c[0];img.data[p+1]=c[1];img.data[p+2]=c[2];img.data[p+3]=255}
+  const v=atF(f,x,y);let c,al=255;
+  if(tiled){if(v===null)al=0;else{const k=Math.min(1,Math.abs(v)/RANGE)**0.7*0.92,e=v<0?S:R;c=[0,1,2].map(n=>TM[n]+(e[n]-TM[n])*k);al=Math.round(255*opac)}}
+  else{const s=(shade?shade[(rr*meta.width+cc)*4]/255:.8),gray=M.map(q=>q*(0.55+0.45*s));
+   if(v===null)c=gray.map(q=>q*0.92);else{const k=Math.min(1,Math.abs(v)/RANGE)**0.7*0.92*opac,e=v<0?S:R;c=[0,1,2].map(n=>gray[n]+(e[n]-gray[n])*k)}}
+  if(al){img.data[p]=c[0];img.data[p+1]=c[1];img.data[p+2]=c[2]}img.data[p+3]=al}
  const o=document.createElement('canvas');o.width=gw;o.height=gh;o.getContext('2d').putImageData(img,0,0);cx.imageSmoothingEnabled=VW/gw>1;cx.drawImage(o,0,0,W,H);   /* zoomed in past one pixel per sample: keep pixels sharp, so each 120 m cell shows as measured */
  const d=W/cv.getBoundingClientRect().width,ink='rgb('+INK+')',bg='rgb('+BG+')';cx.lineJoin='round';
- if(roads)drawRoads(d,ink);
+ if(roads&&bgMode!=='streets')drawRoads(d,ink);
  const fl=shownFaults();if(fl.length){if(fl.length<faults.faults.length){cx.globalAlpha=.3;drawFaults(faults.faults.filter(q=>!fl.includes(q)),d,bg);cx.globalAlpha=1}drawFaults(fl,d,bg)}
  $('stamp').innerHTML=fmtDay(meta.dates[fi])+'<small><span class="lg">Ground movement since </span><span class="sh">Since </span>'+fmtD(meta.dates[0])+'</small>';
  cx.font='600 '+(13*d)+'px "Public Sans",sans-serif';cx.textBaseline='middle';
  const boxes=[],cr=cv.getBoundingClientRect(),stampBox=boxOf($('stamp'),cr,d,6);
- [stampBox,boxOf($('mapkey'),cr,d,4),boxOf(document.querySelector('.zoom'),cr,d,4)].forEach(b=>{if(b)boxes.push(b)});   /* keep labels off the date, the key and the buttons */
+ [stampBox,boxOf($('mapkey'),cr,d,4),boxOf(document.querySelector('.zoom'),cr,d,4),$('geo').hidden?null:boxOf($('geo'),cr,d,4)].forEach(b=>{if(b)boxes.push(b)});   /* keep labels off the date, the key and the buttons */
  if(sel){const[a,b]=toPx(sel.x,sel.y);boxes.push([a-14*d,b-14*d,a+14*d,b+14*d])}
  const small=cr.width<520;
  /* On phones the example notes come before the place names, so the sinking example is not crowded out; venue squares stay clear. */
@@ -520,11 +560,31 @@ function draw(){
   boxes.push([pos[0],pos[1]-th/2,pos[0]+tw,pos[1]+th/2]);cx.textAlign='left';cx.strokeText(nm,pos[0],pos[1]);cx.fillText(nm,pos[0],pos[1])});
  faultLabels(fl,d,bg,boxes,W,H);
  if(intro&&!sel&&!small)drawNotes(d,bg,ink,boxes,W,H);
- if(roads)roadShields(d,ink,bg,boxes,W,H,small);
+ if(roads&&bgMode==='simple')roadShields(d,ink,bg,boxes,W,H,small);
  if(sel){const[a,b]=toPx(sel.x,sel.y);cx.lineWidth=3*d;cx.strokeStyle=bg;cx.beginPath();cx.arc(a,b,11*d,0,7);cx.stroke();cx.lineWidth=2*d;cx.strokeStyle=ink;cx.beginPath();cx.arc(a,b,11*d,0,7);cx.stroke();cx.beginPath();cx.arc(a,b,2.5*d,0,7);cx.fillStyle=ink;cx.fill()}
  const kmTotal=VW*meta.pixel_m/1000,km=[50,20,10,5,2,1,.5,.2].find(k=>k<=kmTotal/4)||.2,sp=km/kmTotal*W;
  cx.fillStyle=ink;cx.fillRect(14*d,H-24*d,sp,3*d);cx.textAlign='left';cx.lineWidth=4*d;cx.strokeStyle=bg;const kl=km<1?km*1000+' m':km+' km';cx.strokeText(kl,14*d,H-36*d);cx.fillText(kl,14*d,H-36*d);
+ if(tiled){const ct=TILES[bgMode][small?'cs':'c'];cx.font='400 '+(10*d)+'px "Public Sans",sans-serif';cx.lineWidth=3*d;cx.strokeText(ct,14*d,H-9*d);cx.fillText(ct,14*d,H-9*d)}
  card();saveState()}
+/* Background tiles (public domain, no API key): USGS The National Map. Web-map tiles are warped onto this dataset's grid one tile at a
+   time (three corners each), which is exact enough over a city-sized area. */
+const TILES={streets:{u:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',c:'Background: USGS The National Map',cs:'USGS National Map'},
+ sat:{u:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',c:'Imagery: USDA, USGS The National Map: Orthoimagery',cs:'Imagery: USDA, USGS',sea:'rgb(28,42,52)'}};   /* open-ocean imagery tiles are transparent: paint the sea under them */
+const tcache=new Map();let tRaf=0;
+function tileImg(url){let im=tcache.get(url);if(!im){im=new Image();im.crossOrigin='anonymous';im.decoding='async';
+ im.onload=()=>{if(!tRaf)tRaf=requestAnimationFrame(()=>{tRaf=0;draw()})};im.src=url;tcache.set(url,im);if(tcache.size>400)tcache.delete(tcache.keys().next().value)}return im}
+function drawTiles(W,H){const B=TILES[bgMode],VW=vw(),VH=vh(),cs=[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>g2ll(view.x+a*VW,view.y+b*VH));
+ const la0=Math.min(...cs.map(c=>c[0])),la1=Math.max(...cs.map(c=>c[0])),lo0=Math.min(...cs.map(c=>c[1])),lo1=Math.max(...cs.map(c=>c[1]));
+ const mpp=VW*meta.pixel_m/W,z=Math.max(5,Math.min(16,Math.round(Math.log2(156543.03*Math.cos((la0+la1)/2*D2R)/mpp)))),n=2**z;
+ const tx=lo=>(lo+180)/360*n,ty=la=>{const r=la*D2R;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n},lonT=x=>x/n*360-180,latT=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))/D2R;
+ const P=(x,y)=>{const[gx,gy]=ll2g(latT(y),lonT(x));return toPx(gx,gy)};
+ for(let y=Math.floor(ty(la1));y<=Math.floor(ty(la0));y++)for(let x=Math.floor(tx(lo0));x<=Math.floor(tx(lo1));x++){
+  /* Until a tile arrives, stretch the part of an already-loaded coarser tile that covers it, so zooming and panning do not flash. */
+  const url=(zz,xx,yy)=>B.u.replace('{z}',zz).replace('{y}',yy).replace('{x}',xx),ok=t=>t&&t.complete&&t.naturalWidth;
+  let im=tileImg(url(z,x,y)),sx=0,sy=0,sw=256;
+  if(!ok(im)){im=null;for(let k=1;k<=5&&z-k>=0;k++){const a=tcache.get(url(z-k,x>>k,y>>k));if(ok(a)){const m=1<<k;sw=256/m;sx=(x%m)*sw;sy=(y%m)*sw;im=a;break}}if(!im)continue}
+  const p0=P(x,y),p1=P(x+1,y),p2=P(x,y+1);cx.setTransform((p1[0]-p0[0])/256,(p1[1]-p0[1])/256,(p2[0]-p0[0])/256,(p2[1]-p0[1])/256,p0[0],p0[1]);cx.drawImage(im,sx,sy,sw,sw,-.5,-.5,257,257)}
+ cx.setTransform(1,0,0,1,0,0)}
 /* Faults, only when switched on in Settings: all of them, or, with a spot chosen, the nearest one drawn and named with the rest faint. */
 const segD=(px,py,[x1,y1],[x2,y2])=>{const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L)):0;return Math.hypot(px-x1-t*dx,py-y1-t*dy)};
 function nearestFault(p){if(!faults)return null;if(p.nf!==undefined)return p.nf;let best=null;
@@ -683,7 +743,14 @@ tr.addEventListener('input',async()=>{intro=false;if(!full){const v=+tr.value;tr
 $('play').addEventListener('click',()=>timer?stop():play());
 
 /* Map help: one panel, opened from the ? button or the color key. */
-function help(open,from){$('help').hidden=!open;['helpbtn','mapkey'].forEach(id=>$(id).setAttribute('aria-expanded',String(open)));if(open)$('helpx').focus();else if(from)from.focus()}
+function help(open,from){if(open)layers(false);$('help').hidden=!open;['helpbtn','mapkey','geo'].forEach(id=>$(id).setAttribute('aria-expanded',String(open)));if(open)$('helpx').focus();else if(from)from.focus()}
+function layers(open,from){if(open&&!$('help').hidden)help(false);$('layers').hidden=!open;$('laybtn').setAttribute('aria-expanded',String(open));if(open)$('layx').focus();else if(from)from.focus()}
+$('laybtn').addEventListener('click',()=>layers($('layers').hidden));$('layx').addEventListener('click',()=>layers(false,$('laybtn')));
+$('layers').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();layers(false,$('laybtn'))}});
+$('geo').addEventListener('click',()=>help($('help').hidden));
+const setOpac=v=>{opac=v/100;$('opac').value=v;$('opv').textContent=v+'%'};
+$('opac').addEventListener('input',e=>{opTouched=true;setOpac(+e.target.value);draw()});
+document.querySelectorAll('input[name=bg]').forEach(r=>r.addEventListener('change',e=>{bgMode=e.target.value;if(!opTouched)setOpac(bgMode==='simple'?100:70);draw()}));
 $('helpbtn').addEventListener('click',()=>help($('help').hidden));$('mapkey').addEventListener('click',()=>help($('help').hidden));
 $('helpx').addEventListener('click',()=>help(false,$('helpbtn')));
 $('help').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();help(false,$('helpbtn'))}});
@@ -709,7 +776,7 @@ q.addEventListener('keydown',e=>{if(!meta)return;
 ql.addEventListener('pointerdown',e=>e.preventDefault());   /* keep focus in the box so the click lands */
 ql.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)go(opts[+li.dataset.i])});
 
-cv.addEventListener('click',async e=>{if(!meta)return;if(dragged){dragged=false;return}intro=false;if(!$('help').hidden)help(false);const r=cv.getBoundingClientRect(),[x,y]=p2g(e.clientX,e.clientY),dd=cv.width/r.width;
+cv.addEventListener('click',async e=>{if(!meta)return;if(dragged){dragged=false;return}intro=false;if(!$('help').hidden)help(false);if(!$('layers').hidden)layers(false);const r=cv.getBoundingClientRect(),[x,y]=p2g(e.clientX,e.clientY),dd=cv.width/r.width;
  const near=LABELS.find(p=>{const[a,b]=toPx(p.x,p.y);return Math.hypot(a/dd-(e.clientX-r.left),b/dd-(e.clientY-r.top))<16});
  if(near){choose(near,near.k==='venue'?venueBtn(near.n):null);return}
  stop();const s=snap(x,y);sel={x:s.x,y:s.y,d:s.d,name:nearName(x,y),k:'spot'};mark(null);draw();announce();await ensureFull();draw()});
@@ -760,11 +827,13 @@ const embedded=(()=>{try{return window.top!==window.self}catch(e){return true}})
 /* The address keeps the view (date, spot, zoom, smoothing), so a link shows someone else exactly what you see. */
 let stT=0,restoring=true;
 function saveState(){if(restoring||!meta)return;clearTimeout(stT);stT=setTimeout(()=>{const p=new URLSearchParams();if(+tr.value!==REL)p.set('date',meta.dates[+tr.value]);
- if(sel){const[la,lo]=g2ll(sel.x,sel.y);p.set('at',la.toFixed(5)+','+lo.toFixed(5))}if(!smoothOn)p.set('smooth','0');
+ if(sel){const[la,lo]=g2ll(sel.x,sel.y);p.set('at',la.toFixed(5)+','+lo.toFixed(5))}if(!smoothOn)p.set('smooth','0');if(bgMode!=='simple')p.set('bg',bgMode);if(opTouched&&opac!==(bgMode==='simple'?1:.7))p.set('op',Math.round(opac*100));
  if(view.s>1){const[la,lo]=g2ll(view.x+vw()/2,view.y+vh()/2);p.set('view',view.s.toFixed(2)+','+la.toFixed(5)+','+lo.toFixed(5))}
  const h=p.toString();history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''))},400)}
 async function restore(){const p=new URLSearchParams(location.hash.slice(1));let act=false;
  if(p.get('smooth')==='0'){smoothOn=false;$('smooth').checked=false}
+ if(TILES[p.get('bg')]){bgMode=p.get('bg');document.querySelector('input[name=bg][value='+bgMode+']').checked=true;setOpac(70)}
+ const op=+p.get('op');if(p.has('op')&&op>=0&&op<=100){opTouched=true;setOpac(Math.round(op/5)*5)}
  const v=(p.get('view')||'').split(',').map(Number);if(v.length===3&&v.every(isFinite)){const[x,y]=ll2g(v[1],v[2]);view.s=v[0];clampView();view.x=x-vw()/2;view.y=y-vh()/2;clampView()}
  const d=p.get('date');if(d&&meta.dates.includes(d)){act=true;await ensureFull();tr.value=meta.dates.indexOf(d)}
  const at=(p.get('at')||'').split(',').map(Number);if(at.length===2&&at.every(isFinite)){const[x,y]=ll2g(at[0],at[1]);if(inGrid(x,y)){act=true;sel={x,y,d:0,name:nearName(x,y),k:'spot'};ensureFull().then(draw)}}
