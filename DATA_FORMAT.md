@@ -13,6 +13,7 @@ How a dataset is laid out so the page (`index.html`) can show it. Any MintPy tim
       d00.png … dNN.png one image per date, in date order
       shade.png         optional grey hillshade, same grid
       series/tYY_XX.png optional: every date in the source file, in tiles, for the point chart (below)
+      vlm.png           optional: one map of average vertical speed (CA_VLM); when present the page opens on it (below)
     site/la.json        places, venues, stories, example notes (lat/lon); shared by all datasets
     layers/faults.json  fault lines (lon/lat); shared
     layers/roads.json   freeways (lon/lat); shared
@@ -41,6 +42,21 @@ micromamba run -n mintpy python -I tools/export_series.py MINTPY_DIR data/<name>
 - `meta.json` gets `"series": {"dates": […], "tile": 16, "path": "series/t{ty}_{tx}.png"}`. The page fetches one tile when a spot is picked.
 - The tool writes `meta.json` only if every map date equals its `dNN.png` exactly. Without `series`, the chart shows dots for the map dates only.
 
+## Average vertical speed (`vlm.png`)
+
+The page opens on this map when the dataset has it, over the shaded relief. It is CA_VLM (Govorcin et al. 2024, Zenodo [10.5281/zenodo.11154177](https://zenodo.org/records/11154177), CC-BY-4.0): average vertical land motion for 2015–2023 in mm/yr, from Sentinel-1 ascending and descending passes tied to GNSS in ITRF2014. Positive = rising. `tools/export_vlm.py` makes it:
+
+```bash
+micromamba run -n mintpy python -I tools/export_vlm.py data/ca_vlm data/<name>
+```
+
+- The source `CA_VLM.tif` is 645 MB (uncompressed, one row per strip). The tool fetches only the rows over the dataset's grid, about 35 MB, in one HTTP range request, and keeps the crop as `data/ca_vlm/CA_VLM_LA.tif`. Zenodo refuses the many small requests GDAL's `/vsicurl/` would make.
+- It averages the crop onto the dataset grid (`epsg`, `x0`, `y0`, `dx`, `dy`), so each pixel lines up with the date images.
+- Same encoding as the date images, but in **0.01 mm/yr**: `value = (R*256 + G − 32768) / scale`, `scale` = 100, `0` = no data. The tool checks that the PNG decodes to the values written.
+- `meta.json` gets `"vlm": {"path", "scale", "units", "period", "name", "credit", "doi", "sign", "range", "noise", "about", "note"}`. `range` is the color limit (mm/yr); `noise` is a placeholder below which a spot reads as “no clear trend”.
+- It is one map with no dates. The timeline, Play and the chart use the date images; using them switches the map to the dated record.
+- CA_VLM and the date images measure different things (vertical in a global frame vs. line of sight relative to the reference pixel), so they can disagree. The page says so wherever both appear.
+
 ## `meta.json`
 
 The page checks these fields and refuses to draw, with a message naming the problem, if a required one is missing or unsupported.
@@ -64,6 +80,7 @@ The page checks these fields and refuses to draw, with a message naming the prob
 | `checks` | | test pixels `{"r", "c", "v": [values for every date]}`; the page confirms it decodes them exactly |
 | `source` | | `{"file", "processor", "looks", "mask", "dates_in_file", …}`, shown under "About this data" |
 | `series` | | `{"dates", "tile", "path"}`: every date in the source file, for the chart's dots (see above) |
+| `vlm` | | average vertical speed map shown first (see above) |
 
 ## Size limits
 
