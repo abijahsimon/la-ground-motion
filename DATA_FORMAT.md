@@ -51,9 +51,10 @@ micromamba run -n mintpy python -I tools/export_vlm.py data/ca_vlm data/<name>
 ```
 
 - The source `CA_VLM.tif` is 645 MB (uncompressed, one row per strip). The tool fetches only the rows over the dataset's grid, about 35 MB, in one HTTP range request, and keeps the crop as `data/ca_vlm/CA_VLM_LA.tif`. Zenodo refuses the many small requests GDAL's `/vsicurl/` would make.
+- **Frame seam:** CA_VLM has a straight frame edge in the LA view. North-west of it (San Fernando Valley, Santa Monica Mountains) the map reads about 0.5 mm/yr higher, with a raised strip about 4 pixels wide along the slanted part. `fix_seam` levels it for display: it measures the jump as the median of about 600 short cross-sections (0.52 mm/yr), subtracts it on the north-west side, and refills the strip with a Gaussian-weighted average of the pixels around it. The edges are fixed in `SEAM` (lon/lat). `meta.vlm.adjusted` says what was done, and the page shows it under “Data and methodology”. A weaker edge (about 0.2 mm/yr) running south from the seam toward the coast near Santa Monica is left as is.
 - It averages the crop onto the dataset grid (`epsg`, `x0`, `y0`, `dx`, `dy`), so each pixel lines up with the date images.
 - Same encoding as the date images, but in **0.01 mm/yr**: `value = (R*256 + G − 32768) / scale`, `scale` = 100, `0` = no data. The tool checks that the PNG decodes to the values written.
-- `meta.json` gets `"vlm": {"path", "scale", "units", "period", "name", "credit", "doi", "sign", "range", "noise", "about", "note"}`. `range` is the color limit (mm/yr); `noise` is a placeholder below which a spot reads as “no clear trend”.
+- `meta.json` gets `"vlm": {"path", "scale", "units", "period", "name", "credit", "doi", "sign", "range", "noise", "about", "note", "adjusted"}`. `range` is the color limit (mm/yr); `noise` is a placeholder below which a spot reads as “no clear trend”.
 - It is one map with no dates. The timeline, Play and the chart use the date images; using them switches the map to the dated record.
 - CA_VLM and the date images measure different things (vertical in a global frame vs. line of sight relative to the reference pixel), so they can disagree. The page says so wherever both appear.
 

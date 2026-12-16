@@ -486,7 +486,7 @@ function fillText(){const m=meta,inc=m.incidence_deg,refName=m.ref.name||'',when
  $('credits').innerHTML=['Ground motion: '+(m.credit||m.name||'not stated'),'Fault lines: USGS Quaternary Fault and Fold Database.','Freeways: US Census Bureau TIGER/Line.','Venue positions: © OpenStreetMap contributors.',...(vlm?['Average vertical speed (opening map): '+m.vlm.credit+'.']:[])].map(t=>'<li>'+esc(t)+'</li>').join('');
  const ref=g2ll(m.ref.c+.5,m.ref.r+.5),L=[
   ['Dataset',esc((m.name||'')+(DS!=='la'?' (folder '+DS+')':''))],
-  ...(vlm?[['Opening map',esc((m.vlm.name||'')+'. '+(m.vlm.about||'')+' Source: '+(m.vlm.credit||'not stated')+'. Color scale ±'+(VR/VS)+' mm/yr; under '+(VSAME/VS)+' mm/yr reads as “no clear trend” (a placeholder).')]]:[]),
+  ...(vlm?[['Opening map',esc((m.vlm.name||'')+'. '+(m.vlm.about||'')+(m.vlm.adjusted?' '+m.vlm.adjusted:'')+' Source: '+(m.vlm.credit||'not stated')+'. Color scale ±'+(VR/VS)+' mm/yr; under '+(VSAME/VS)+' mm/yr reads as “no clear trend” (a placeholder).')]]:[]),
   ['Satellite',esc([m.sensor,m.orbit&&m.orbit+' orbit',m.heading_deg!=null&&'heading '+m.heading_deg+'°',m.look_az_deg!=null&&'looking toward '+m.look_az_deg+'°',inc&&'incidence about '+inc+'°'].filter(Boolean).join(', ')||'not stated')],
   ['What is measured','Change in distance along the satellite’s line of sight (cumulative displacement), in millimeters; '+esc(m.sign||'positive = toward the satellite')+'. Not a vertical measurement: “sinking” and “rising” assume mostly vertical motion.'],
   ['Dates',N+' dates shown'+(total!==N?' of '+total+' in the file':'')+', '+fmtDay(m.dates[0])+' to '+fmtDay(m.dates[N-1])+'.'],
